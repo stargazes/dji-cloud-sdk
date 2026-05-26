@@ -10,10 +10,11 @@ import (
 func main() {
 	// 创建客户端
 	config := &dji.ClientConfig{
-		Broker:   "tcp://mqtt.example.com:1883",
-		ClientID: "live-client",
-		Username: "username",
-		Password: "password",
+		Broker:   "tcp://106.14.12.40:1883",
+		ClientID: "platform_001",
+		Username: "platform",
+		Password: "123456",
+		Timeout:  30 * time.Second,
 	}
 
 	client, err := dji.NewClient(config)
