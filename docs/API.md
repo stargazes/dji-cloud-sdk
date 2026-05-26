@@ -290,120 +290,118 @@ func (s *LiveService) SetLiveQuality(gatewaySN string, videoID string, quality L
 
 ## 媒体管理
 
-### RequestMediaUpload
+### ReportMediaPriorityUpload
 
-请求媒体上传凭证。
+媒体文件上传优先级上报。
 
 ```go
-func (s *MediaService) RequestMediaUpload(gatewaySN string, req *MediaUploadRequest) error
+func (s *MediaService) ReportMediaPriorityUpload(gatewaySN string, req *MediaPriorityUploadRequest) error
 ```
 
 **参数:**
 - `gatewaySN`: 网关设备序列号
-- `req`: 媒体上传请求
+- `req`: 优先级上报请求
 
 **示例:**
 ```go
-uploadReq := &dji.MediaUploadRequest{
-    Files: []dji.MediaUploadFile{
-        {
-            FileName:    "photo_001.jpg",
-            Fingerprint: "md5-hash",
-            ObjectKey:   "media/photo_001.jpg",
-        },
-    },
-}
-
-client.Media.RequestMediaUpload(gatewaySN, uploadReq)
-```
-
-### RequestMediaFastUpload
-
-请求媒体快速上传（自动上传任务产生的媒体文件）。
-
-```go
-func (s *MediaService) RequestMediaFastUpload(gatewaySN string, req *MediaFastUploadRequest) error
-```
-
-**示例:**
-```go
-fastUploadReq := &dji.MediaFastUploadRequest{
+priorityReq := &dji.MediaPriorityUploadRequest{
     FlightID: "flight-123",
-    Files:    []string{"md5-hash-1", "md5-hash-2"},
-}
-
-client.Media.RequestMediaFastUpload(gatewaySN, fastUploadReq)
-```
-
-### RequestMediaDownload
-
-请求媒体下载。
-
-```go
-func (s *MediaService) RequestMediaDownload(gatewaySN string, req *MediaDownloadRequest) error
-```
-
-**示例:**
-```go
-downloadReq := &dji.MediaDownloadRequest{
-    Files: []dji.MediaDownloadFile{
+    Files: []dji.MediaFileInfo{
         {
-            FileName:    "photo_001.jpg",
-            Fingerprint: "md5-hash",
+            Fingerprint: "md5-hash-1",
+            ObjectKey:   "media/2024/photo_001.jpg",
         },
     },
 }
 
-client.Media.RequestMediaDownload(gatewaySN, downloadReq)
+client.Media.ReportMediaPriorityUpload(gatewaySN, priorityReq)
 ```
 
-### DeleteMedia
+### SetMediaHighestPriorityUpload
 
-删除媒体文件。
+调整上传的文件为最高优先级。
 
 ```go
-func (s *MediaService) DeleteMedia(gatewaySN string, req *MediaDeleteRequest) error
+func (s *MediaService) SetMediaHighestPriorityUpload(gatewaySN string, req *MediaHighestPriorityUploadRequest) error
 ```
 
 **示例:**
 ```go
-deleteReq := &dji.MediaDeleteRequest{
-    Files: []string{"md5-hash-1", "md5-hash-2"},
+highestReq := &dji.MediaHighestPriorityUploadRequest{
+    FlightID: "flight-123",
+    Files: []dji.MediaFileInfo{
+        {
+            Fingerprint: "md5-hash-1",
+            ObjectKey:   "media/2024/photo_001.jpg",
+        },
+    },
 }
 
-client.Media.DeleteMedia(gatewaySN, deleteReq)
+client.Media.SetMediaHighestPriorityUpload(gatewaySN, highestReq)
 ```
 
-### GetMediaFileList
+### GetUploadCredentials
 
-获取媒体文件列表。
-
-```go
-func (s *MediaService) GetMediaFileList(gatewaySN string) error
-```
-
-**示例:**
-```go
-client.Media.GetMediaFileList(gatewaySN)
-```
-
-### SubscribeMediaUploadProgress
-
-订阅媒体上传进度。
+获取上传临时凭证。
 
 ```go
-func (s *MediaService) SubscribeMediaUploadProgress(gatewaySN string, handler func(*MediaUploadProgress)) error
+func (s *MediaService) GetUploadCredentials(gatewaySN string, req *UploadCredentialsRequest) error
 ```
 
 **示例:**
 ```go
-client.Media.SubscribeMediaUploadProgress(gatewaySN, func(progress *dji.MediaUploadProgress) {
-    log.Printf("文件 %s 上传进度: %d%%", progress.FileName, progress.Progress)
-    if progress.Status == "success" {
-        log.Printf("文件上传成功")
-    } else if progress.Status == "failed" {
-        log.Printf("文件上传失败，错误码: %d", progress.Result)
-    }
+credsReq := &dji.UploadCredentialsRequest{
+    Bucket: "my-bucket",
+    Region: "cn-hangzhou",
+    Credentials: []dji.MediaFileInfo{
+        {
+            Fingerprint: "md5-hash-1",
+            ObjectKey:   "media/2024/photo_001.jpg",
+        },
+    },
+}
+
+client.Media.GetUploadCredentials(gatewaySN, credsReq)
+```
+
+### ReportMediaUploadResult
+
+媒体文件上传结果上报。
+
+```go
+func (s *MediaService) ReportMediaUploadResult(gatewaySN string, req *MediaUploadCallbackRequest) error
+```
+
+**示例:**
+```go
+resultReq := &dji.MediaUploadCallbackRequest{
+    Result: dji.MediaUploadResult{
+        Fingerprint: "md5-hash-1",
+        ObjectKey:   "media/2024/photo_001.jpg",
+        Status:      0, // 0:成功, 1:失败
+    },
+}
+
+client.Media.ReportMediaUploadResult(gatewaySN, resultReq)
+```
+
+### SubscribeUploadCredentials
+
+订阅上传临时凭证响应。
+
+```go
+func (s *MediaService) SubscribeUploadCredentials(gatewaySN string, handler func(*UploadCredentialsResponse)) error
+```
+
+**示例:**
+```go
+client.Media.SubscribeUploadCredentials(gatewaySN, func(creds *dji.UploadCredentialsResponse) {
+    log.Printf("收到上传凭证:")
+    log.Printf("  Bucket: %s", creds.Bucket)
+    log.Printf("  Endpoint: %s", creds.Endpoint)
+    log.Printf("  ObjectKey: %s", creds.ObjectKey)
+    
+    // 使用凭证上传文件到云存储
 })
 ```
 

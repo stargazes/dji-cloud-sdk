@@ -18,98 +18,108 @@ func main() {
 
 	client, err := dji.NewClient(config)
 	if err != nil {
-		log.Fatalf("创建客户端失败: %v", err)
+		log.Fatal(err)
 	}
 
 	if err := client.Connect(); err != nil {
-		log.Fatalf("连接失败: %v", err)
+		log.Fatal(err)
 	}
 	defer client.Disconnect()
 
 	gatewaySN := "your-gateway-sn"
+	flightID := "flight-123"
 
-	// 订阅媒体上传进度
-	err = client.Media.SubscribeMediaUploadProgress(gatewaySN, func(progress *dji.MediaUploadProgress) {
-		log.Printf("媒体上传进度: 文件=%s, 进度=%d%%, 状态=%s",
-			progress.FileName,
-			progress.Progress,
-			progress.Status)
+	// 1. 订阅上传临时凭证响应
+	client.Media.SubscribeUploadCredentials(gatewaySN, func(creds *dji.UploadCredentialsResponse) {
+		log.Printf("收到上传凭证:")
+		log.Printf("  Bucket: %s", creds.Bucket)
+		log.Printf("  Region: %s", creds.Region)
+		log.Printf("  Endpoint: %s", creds.Endpoint)
+		log.Printf("  Provider: %s", creds.Provider)
+		log.Printf("  ObjectKey: %s", creds.ObjectKey)
+		log.Printf("  过期时间: %d", creds.ExpireTime)
+
+		// 使用凭证上传文件到云存储
+		// ... 上传逻辑 ...
 	})
-	if err != nil {
-		log.Fatalf("订阅上传进度失败: %v", err)
-	}
 
-	// 示例1: 获取媒体文件列表
-	log.Println("获取媒体文件列表...")
-	if err := client.Media.GetMediaFileList(gatewaySN); err != nil {
-		log.Printf("获取文件列表失败: %v", err)
-	}
-
-	time.Sleep(2 * time.Second)
-
-	// 示例2: 请求媒体上传
-	log.Println("请求媒体上传...")
-	uploadReq := &dji.MediaUploadRequest{
-		Files: []dji.MediaUploadFile{
+	// 2. 获取上传临时凭证
+	log.Println("获取上传临时凭证...")
+	credsReq := &dji.UploadCredentialsRequest{
+		Bucket: "my-bucket",
+		Region: "cn-hangzhou",
+		Credentials: []dji.MediaFileInfo{
 			{
-				FileName:    "photo_001.jpg",
-				Fingerprint: "md5-hash-of-file",
-				ObjectKey:   "media/2024/01/photo_001.jpg",
+				Fingerprint: "md5-hash-1",
+				ObjectKey:   "media/2024/photo_001.jpg",
+			},
+			{
+				Fingerprint: "md5-hash-2",
+				ObjectKey:   "media/2024/photo_002.jpg",
 			},
 		},
 	}
 
-	if err := client.Media.RequestMediaUpload(gatewaySN, uploadReq); err != nil {
-		log.Printf("请求上传失败: %v", err)
+	if err := client.Media.GetUploadCredentials(gatewaySN, credsReq); err != nil {
+		log.Printf("获取凭证失败: %v", err)
 	}
 
 	time.Sleep(2 * time.Second)
 
-	// 示例3: 快速上传（自动上传任务产生的媒体）
-	log.Println("请求快速上传...")
-	fastUploadReq := &dji.MediaFastUploadRequest{
-		FlightID: "flight-123",
-		Files: []string{
-			"md5-hash-1",
-			"md5-hash-2",
+	// 3. 媒体文件上传优先级上报
+	log.Println("上报媒体文件上传优先级...")
+	priorityReq := &dji.MediaPriorityUploadRequest{
+		FlightID: flightID,
+		Files: []dji.MediaFileInfo{
+			{
+				Fingerprint: "md5-hash-1",
+				ObjectKey:   "media/2024/photo_001.jpg",
+			},
+			{
+				Fingerprint: "md5-hash-2",
+				ObjectKey:   "media/2024/photo_002.jpg",
+			},
 		},
 	}
 
-	if err := client.Media.RequestMediaFastUpload(gatewaySN, fastUploadReq); err != nil {
-		log.Printf("快速上传失败: %v", err)
+	if err := client.Media.ReportMediaPriorityUpload(gatewaySN, priorityReq); err != nil {
+		log.Printf("上报优先级失败: %v", err)
+	}
+
+	time.Sleep(1 * time.Second)
+
+	// 4. 调整上传的文件为最高优先级
+	log.Println("设置最高优先级上传...")
+	highestReq := &dji.MediaHighestPriorityUploadRequest{
+		FlightID: flightID,
+		Files: []dji.MediaFileInfo{
+			{
+				Fingerprint: "md5-hash-1",
+				ObjectKey:   "media/2024/photo_001.jpg",
+			},
+		},
+	}
+
+	if err := client.Media.SetMediaHighestPriorityUpload(gatewaySN, highestReq); err != nil {
+		log.Printf("设置最高优先级失败: %v", err)
 	}
 
 	time.Sleep(5 * time.Second)
 
-	// 示例4: 请求媒体下载
-	log.Println("请求媒体下载...")
-	downloadReq := &dji.MediaDownloadRequest{
-		Files: []dji.MediaDownloadFile{
-			{
-				FileName:    "photo_001.jpg",
-				Fingerprint: "md5-hash-of-file",
-			},
+	// 5. 上传完成后，上报上传结果
+	log.Println("上报上传结果...")
+	resultReq := &dji.MediaUploadCallbackRequest{
+		Result: dji.MediaUploadResult{
+			Fingerprint: "md5-hash-1",
+			ObjectKey:   "media/2024/photo_001.jpg",
+			Status:      0, // 0:成功, 1:失败
 		},
 	}
 
-	if err := client.Media.RequestMediaDownload(gatewaySN, downloadReq); err != nil {
-		log.Printf("请求下载失败: %v", err)
+	if err := client.Media.ReportMediaUploadResult(gatewaySN, resultReq); err != nil {
+		log.Printf("上报结果失败: %v", err)
 	}
 
+	log.Println("媒体管理示例完成")
 	time.Sleep(2 * time.Second)
-
-	// 示例5: 删除媒体文件
-	log.Println("删除媒体文件...")
-	deleteReq := &dji.MediaDeleteRequest{
-		Files: []string{
-			"md5-hash-of-file",
-		},
-	}
-
-	if err := client.Media.DeleteMedia(gatewaySN, deleteReq); err != nil {
-		log.Printf("删除文件失败: %v", err)
-	}
-
-	log.Println("媒体管理示例完成，保持运行监听进度...")
-	time.Sleep(30 * time.Second)
 }

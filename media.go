@@ -19,156 +19,126 @@ func NewMediaService(client *Client) *MediaService {
 
 // MediaFileInfo 媒体文件信息
 type MediaFileInfo struct {
-	FileName     string `json:"file_name"`     // 文件名
-	FileSize     int64  `json:"file_size"`     // 文件大小（字节）
-	FileType     string `json:"file_type"`     // 文件类型
-	CreateTime   int64  `json:"create_time"`   // 创建时间（毫秒时间戳）
-	ThumbnailURL string `json:"thumbnail_url"` // 缩略图URL
-	FileURL      string `json:"file_url"`      // 文件URL
-	Fingerprint  string `json:"fingerprint"`   // 文件MD5
-}
-
-// 媒体文件类型
-const (
-	MediaTypePhoto = "photo" // 照片
-	MediaTypeVideo = "video" // 视频
-)
-
-// MediaUploadRequest 媒体上传请求
-type MediaUploadRequest struct {
-	Files []MediaUploadFile `json:"files"` // 文件列表
-}
-
-// MediaUploadFile 上传文件信息
-type MediaUploadFile struct {
-	FileName    string `json:"file_name"`   // 文件名
 	Fingerprint string `json:"fingerprint"` // 文件MD5
 	ObjectKey   string `json:"object_key"`  // 对象存储key
 }
 
-// MediaFastUploadRequest 媒体快速上传请求
-type MediaFastUploadRequest struct {
-	FlightID string   `json:"flight_id"` // 任务ID
-	Files    []string `json:"files"`     // 文件指纹列表
+// MediaPriorityUploadRequest 媒体文件上传优先级上报请求
+type MediaPriorityUploadRequest struct {
+	FlightID string          `json:"flight_id"` // 任务ID
+	Files    []MediaFileInfo `json:"files"`     // 文件列表
 }
 
-// MediaDownloadRequest 媒体下载请求
-type MediaDownloadRequest struct {
-	Files []MediaDownloadFile `json:"files"` // 文件列表
+// MediaHighestPriorityUploadRequest 调整上传文件为最高优先级请求
+type MediaHighestPriorityUploadRequest struct {
+	FlightID string          `json:"flight_id"` // 任务ID
+	Files    []MediaFileInfo `json:"files"`     // 文件列表
 }
 
-// MediaDownloadFile 下载文件信息
-type MediaDownloadFile struct {
-	FileName    string `json:"file_name"`   // 文件名
+// UploadCredentialsRequest 获取上传临时凭证请求
+type UploadCredentialsRequest struct {
+	Bucket      string          `json:"bucket"`       // 存储桶名称
+	Region      string          `json:"region"`       // 区域
+	Credentials []MediaFileInfo `json:"credentials"`  // 需要凭证的文件列表
+}
+
+// UploadCredentialsResponse 上传临时凭证响应
+type UploadCredentialsResponse struct {
+	Bucket          string `json:"bucket"`           // 存储桶名称
+	Credentials     string `json:"credentials"`      // 临时凭证
+	Endpoint        string `json:"endpoint"`         // 上传端点
+	ObjectKey       string `json:"object_key"`       // 对象key
+	Provider        string `json:"provider"`         // 云服务提供商
+	Region          string `json:"region"`           // 区域
+	ExpireTime      int64  `json:"expire_time"`      // 过期时间
+}
+
+// MediaUploadCallbackRequest 媒体文件上传结果上报
+type MediaUploadCallbackRequest struct {
+	Result MediaUploadResult `json:"result"` // 上传结果
+}
+
+// MediaUploadResult 媒体上传结果
+type MediaUploadResult struct {
 	Fingerprint string `json:"fingerprint"` // 文件MD5
+	ObjectKey   string `json:"object_key"`  // 对象存储key
+	Status      int    `json:"status"`      // 状态(0:成功, 1:失败)
 }
 
-// MediaDeleteRequest 媒体删除请求
-type MediaDeleteRequest struct {
-	Files []string `json:"files"` // 文件指纹列表
-}
-
-// RequestMediaUpload 请求媒体上传凭证
-func (s *MediaService) RequestMediaUpload(gatewaySN string, req *MediaUploadRequest) error {
-	msg := NewBaseMessage("media_upload_request")
+// ReportMediaPriorityUpload 媒体文件上传优先级上报
+func (s *MediaService) ReportMediaPriorityUpload(gatewaySN string, req *MediaPriorityUploadRequest) error {
+	msg := NewBaseMessage("media_priority_upload")
 	msg.Data = req
 
 	payload, err := json.Marshal(msg)
 	if err != nil {
-		return fmt.Errorf("序列化媒体上传请求失败: %w", err)
-	}
-
-	topic := TopicRequests(gatewaySN)
-	return s.client.Publish(topic, payload)
-}
-
-// RequestMediaFastUpload 请求媒体快速上传
-// 快速上传会自动上传任务产生的媒体文件
-func (s *MediaService) RequestMediaFastUpload(gatewaySN string, req *MediaFastUploadRequest) error {
-	msg := NewBaseMessage("media_fast_upload")
-	msg.Data = req
-
-	payload, err := json.Marshal(msg)
-	if err != nil {
-		return fmt.Errorf("序列化快速上传请求失败: %w", err)
+		return fmt.Errorf("序列化媒体优先级上报失败: %w", err)
 	}
 
 	topic := TopicServices(gatewaySN)
 	return s.client.Publish(topic, payload)
 }
 
-// RequestMediaDownload 请求媒体下载
-func (s *MediaService) RequestMediaDownload(gatewaySN string, req *MediaDownloadRequest) error {
-	msg := NewBaseMessage("media_download_request")
+// SetMediaHighestPriorityUpload 调整上传的文件为最高优先级
+func (s *MediaService) SetMediaHighestPriorityUpload(gatewaySN string, req *MediaHighestPriorityUploadRequest) error {
+	msg := NewBaseMessage("media_highest_priority_upload")
 	msg.Data = req
 
 	payload, err := json.Marshal(msg)
 	if err != nil {
-		return fmt.Errorf("序列化媒体下载请求失败: %w", err)
-	}
-
-	topic := TopicRequests(gatewaySN)
-	return s.client.Publish(topic, payload)
-}
-
-// DeleteMedia 删除媒体文件
-func (s *MediaService) DeleteMedia(gatewaySN string, req *MediaDeleteRequest) error {
-	msg := NewBaseMessage("media_delete")
-	msg.Data = req
-
-	payload, err := json.Marshal(msg)
-	if err != nil {
-		return fmt.Errorf("序列化媒体删除请求失败: %w", err)
+		return fmt.Errorf("序列化最高优先级设置失败: %w", err)
 	}
 
 	topic := TopicServices(gatewaySN)
 	return s.client.Publish(topic, payload)
 }
 
-// GetMediaFileList 获取媒体文件列表
-func (s *MediaService) GetMediaFileList(gatewaySN string) error {
-	msg := NewBaseMessage("media_file_list_get")
-	msg.Data = map[string]interface{}{}
+// GetUploadCredentials 获取上传临时凭证
+func (s *MediaService) GetUploadCredentials(gatewaySN string, req *UploadCredentialsRequest) error {
+	msg := NewBaseMessage("storage_config_get")
+	msg.Data = req
 
 	payload, err := json.Marshal(msg)
 	if err != nil {
-		return fmt.Errorf("序列化获取文件列表请求失败: %w", err)
+		return fmt.Errorf("序列化获取凭证请求失败: %w", err)
 	}
 
 	topic := TopicRequests(gatewaySN)
 	return s.client.Publish(topic, payload)
 }
 
-// SubscribeMediaUploadProgress 订阅媒体上传进度
-func (s *MediaService) SubscribeMediaUploadProgress(gatewaySN string, handler func(*MediaUploadProgress)) error {
-	topic := TopicEvents(gatewaySN)
+// ReportMediaUploadResult 媒体文件上传结果上报
+func (s *MediaService) ReportMediaUploadResult(gatewaySN string, req *MediaUploadCallbackRequest) error {
+	msg := NewBaseMessage("media_upload_callback")
+	msg.Data = req
+
+	payload, err := json.Marshal(msg)
+	if err != nil {
+		return fmt.Errorf("序列化上传结果上报失败: %w", err)
+	}
+
+	topic := TopicServices(gatewaySN)
+	return s.client.Publish(topic, payload)
+}
+
+// SubscribeUploadCredentials 订阅上传临时凭证响应
+func (s *MediaService) SubscribeUploadCredentials(gatewaySN string, handler func(*UploadCredentialsResponse)) error {
+	topic := TopicRequests(gatewaySN)
 
 	callback := func(client mqtt.Client, msg mqtt.Message) {
-		var event EventMessage
-		if err := json.Unmarshal(msg.Payload(), &event); err != nil {
-			fmt.Printf("解析媒体上传进度事件失败: %v\n", err)
+		var response struct {
+			Method string                     `json:"method"`
+			Data   *UploadCredentialsResponse `json:"data"`
+		}
+		if err := json.Unmarshal(msg.Payload(), &response); err != nil {
+			fmt.Printf("解析上传凭证响应失败: %v\n", err)
 			return
 		}
 
-		if event.Method == "media_upload_progress" {
-			var progress MediaUploadProgress
-			dataBytes, _ := json.Marshal(event.Data)
-			if err := json.Unmarshal(dataBytes, &progress); err != nil {
-				fmt.Printf("解析媒体上传进度数据失败: %v\n", err)
-				return
-			}
-			handler(&progress)
+		if response.Method == "storage_config_get" && response.Data != nil {
+			handler(response.Data)
 		}
 	}
 
 	return s.client.Subscribe(topic, callback)
-}
-
-// MediaUploadProgress 媒体上传进度
-type MediaUploadProgress struct {
-	FileName    string `json:"file_name"`   // 文件名
-	Fingerprint string `json:"fingerprint"` // 文件MD5
-	Progress    int    `json:"progress"`    // 上传进度(0-100)
-	Status      string `json:"status"`      // 状态(uploading/success/failed)
-	Result      int    `json:"result"`      // 结果码
 }
