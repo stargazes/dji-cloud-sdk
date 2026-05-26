@@ -14,6 +14,10 @@
 - [指令飞行](#指令飞行)
 - [自定义飞行区](#自定义飞行区)
 - [远程控制](#远程控制)
+- [组织管理](#组织管理)
+- [远程解禁](#远程解禁)
+- [AirSense空域感知](#airsense空域感知)
+- [PSDK负载管理](#psdk负载管理)
 
 ## 客户端
 
@@ -284,6 +288,125 @@ func (s *LiveService) SetLiveQuality(gatewaySN string, videoID string, quality L
 - `LiveQualityHD`: 高清 (1280×720, 1.5Mbps)
 - `LiveQualityUHD`: 超清 (1920×1080, 3Mbps)
 
+## 媒体管理
+
+### RequestMediaUpload
+
+请求媒体上传凭证。
+
+```go
+func (s *MediaService) RequestMediaUpload(gatewaySN string, req *MediaUploadRequest) error
+```
+
+**参数:**
+- `gatewaySN`: 网关设备序列号
+- `req`: 媒体上传请求
+
+**示例:**
+```go
+uploadReq := &dji.MediaUploadRequest{
+    Files: []dji.MediaUploadFile{
+        {
+            FileName:    "photo_001.jpg",
+            Fingerprint: "md5-hash",
+            ObjectKey:   "media/photo_001.jpg",
+        },
+    },
+}
+
+client.Media.RequestMediaUpload(gatewaySN, uploadReq)
+```
+
+### RequestMediaFastUpload
+
+请求媒体快速上传（自动上传任务产生的媒体文件）。
+
+```go
+func (s *MediaService) RequestMediaFastUpload(gatewaySN string, req *MediaFastUploadRequest) error
+```
+
+**示例:**
+```go
+fastUploadReq := &dji.MediaFastUploadRequest{
+    FlightID: "flight-123",
+    Files:    []string{"md5-hash-1", "md5-hash-2"},
+}
+
+client.Media.RequestMediaFastUpload(gatewaySN, fastUploadReq)
+```
+
+### RequestMediaDownload
+
+请求媒体下载。
+
+```go
+func (s *MediaService) RequestMediaDownload(gatewaySN string, req *MediaDownloadRequest) error
+```
+
+**示例:**
+```go
+downloadReq := &dji.MediaDownloadRequest{
+    Files: []dji.MediaDownloadFile{
+        {
+            FileName:    "photo_001.jpg",
+            Fingerprint: "md5-hash",
+        },
+    },
+}
+
+client.Media.RequestMediaDownload(gatewaySN, downloadReq)
+```
+
+### DeleteMedia
+
+删除媒体文件。
+
+```go
+func (s *MediaService) DeleteMedia(gatewaySN string, req *MediaDeleteRequest) error
+```
+
+**示例:**
+```go
+deleteReq := &dji.MediaDeleteRequest{
+    Files: []string{"md5-hash-1", "md5-hash-2"},
+}
+
+client.Media.DeleteMedia(gatewaySN, deleteReq)
+```
+
+### GetMediaFileList
+
+获取媒体文件列表。
+
+```go
+func (s *MediaService) GetMediaFileList(gatewaySN string) error
+```
+
+**示例:**
+```go
+client.Media.GetMediaFileList(gatewaySN)
+```
+
+### SubscribeMediaUploadProgress
+
+订阅媒体上传进度。
+
+```go
+func (s *MediaService) SubscribeMediaUploadProgress(gatewaySN string, handler func(*MediaUploadProgress)) error
+```
+
+**示例:**
+```go
+client.Media.SubscribeMediaUploadProgress(gatewaySN, func(progress *dji.MediaUploadProgress) {
+    log.Printf("文件 %s 上传进度: %d%%", progress.FileName, progress.Progress)
+    if progress.Status == "success" {
+        log.Printf("文件上传成功")
+    } else if progress.Status == "failed" {
+        log.Printf("文件上传失败，错误码: %d", progress.Result)
+    }
+})
+```
+
 ## HMS健康管理
 
 ### SubscribeHMS
@@ -456,4 +579,280 @@ func (s *RemoteCtrlService) SetBatteryStoreMode(gatewaySN string, mode int) erro
 
 ```go
 func (s *RemoteCtrlService) SetAlarmState(gatewaySN string, enable bool) error
+```
+
+
+## 组织管理
+
+### BindDevices
+
+绑定设备到组织。
+
+```go
+func (s *OrganizationService) BindDevices(gatewaySN string, req *BindDevicesRequest) error
+```
+
+**参数:**
+- `gatewaySN`: 网关设备序列号
+- `req`: 绑定请求
+
+**示例:**
+```go
+bindReq := &dji.BindDevicesRequest{
+    BindDevices: []dji.BindDevice{
+        {
+            SN:                 "gateway-sn-123",
+            DeviceCallsign:     "Dock-001",
+            DeviceModelKey:     "0-67-0",
+            OrganizationID:     "org-123",
+            DeviceBindingCode:  "binding-code-123",
+        },
+    },
+}
+
+client.Organization.BindDevices(gatewaySN, bindReq)
+```
+
+### UnbindDevices
+
+解绑设备。
+
+```go
+func (s *OrganizationService) UnbindDevices(gatewaySN string, deviceSNs []string) error
+```
+
+**参数:**
+- `gatewaySN`: 网关设备序列号
+- `deviceSNs`: 要解绑的设备序列号列表
+
+**示例:**
+```go
+client.Organization.UnbindDevices(gatewaySN, []string{"device-sn-1", "device-sn-2"})
+```
+
+## 远程解禁
+
+### RequestUnlock
+
+申请飞行区解禁。
+
+```go
+func (s *FlySafeService) RequestUnlock(gatewaySN string, req *UnlockRequest) error
+```
+
+**参数:**
+- `gatewaySN`: 网关设备序列号
+- `req`: 解禁申请请求
+
+**示例:**
+```go
+unlockReq := &dji.UnlockRequest{
+    FlightID: "flight-123",
+    UnlockAreas: []dji.UnlockArea{
+        {
+            AreaID:    "area-001",
+            Latitude:  22.5431,
+            Longitude: 113.9520,
+            Radius:    500,
+            Height:    120,
+            BeginTime: time.Now().UnixMilli(),
+            EndTime:   time.Now().Add(2 * time.Hour).UnixMilli(),
+        },
+    },
+}
+
+client.FlySafe.RequestUnlock(gatewaySN, unlockReq)
+```
+
+### QueryUnlockStatus
+
+查询解禁状态。
+
+```go
+func (s *FlySafeService) QueryUnlockStatus(gatewaySN string, flightID string) error
+```
+
+**示例:**
+```go
+client.FlySafe.QueryUnlockStatus(gatewaySN, "flight-123")
+```
+
+### CancelUnlock
+
+取消解禁。
+
+```go
+func (s *FlySafeService) CancelUnlock(gatewaySN string, flightID string) error
+```
+
+### SubscribeUnlockStatus
+
+订阅解禁状态更新。
+
+```go
+func (s *FlySafeService) SubscribeUnlockStatus(gatewaySN string, handler func(*UnlockStatus)) error
+```
+
+**解禁状态:**
+- `UnlockStatusPending` (0): 待审核
+- `UnlockStatusApproved` (1): 已批准
+- `UnlockStatusRejected` (2): 已拒绝
+- `UnlockStatusExpired` (3): 已过期
+
+**示例:**
+```go
+client.FlySafe.SubscribeUnlockStatus(gatewaySN, func(status *dji.UnlockStatus) {
+    switch status.Status {
+    case dji.UnlockStatusApproved:
+        log.Printf("解禁已批准，任务ID: %s", status.FlightID)
+    case dji.UnlockStatusRejected:
+        log.Printf("解禁被拒绝，原因: %s", status.Reason)
+    }
+})
+```
+
+## AirSense空域感知
+
+### SubscribeAirSenseData
+
+订阅AirSense数据。
+
+```go
+func (s *AirSenseService) SubscribeAirSenseData(gatewaySN string, handler func(*AirSenseData)) error
+```
+
+**示例:**
+```go
+client.AirSense.SubscribeAirSenseData(gatewaySN, func(data *dji.AirSenseData) {
+    log.Printf("检测到 %d 架飞行器", len(data.Aircrafts))
+    for _, aircraft := range data.Aircrafts {
+        log.Printf("ICAO: %s, 距离: %.2fm, 威胁等级: %d", 
+            aircraft.ICAO, aircraft.Distance, aircraft.ThreatLevel)
+    }
+})
+```
+
+### SubscribeAirSenseAlert
+
+订阅AirSense告警。
+
+```go
+func (s *AirSenseService) SubscribeAirSenseAlert(gatewaySN string, handler func(*AirSenseAlert)) error
+```
+
+**告警类型:**
+- `AlertTypeApproach` (1): 接近告警
+- `AlertTypeCollision` (2): 碰撞告警
+
+**威胁等级:**
+- `ThreatLevelNone` (0): 无威胁
+- `ThreatLevelLow` (1): 低威胁
+- `ThreatLevelMedium` (2): 中威胁
+- `ThreatLevelHigh` (3): 高威胁
+
+**示例:**
+```go
+client.AirSense.SubscribeAirSenseAlert(gatewaySN, func(alert *dji.AirSenseAlert) {
+    if alert.AlertType == dji.AlertTypeCollision {
+        log.Printf("碰撞告警！目标ICAO: %s, 距离: %.2fm", 
+            alert.Target.ICAO, alert.Target.Distance)
+    }
+})
+```
+
+### EnableAirSense
+
+启用或禁用AirSense。
+
+```go
+func (s *AirSenseService) EnableAirSense(gatewaySN string, enable bool) error
+```
+
+**示例:**
+```go
+// 启用AirSense
+client.AirSense.EnableAirSense(gatewaySN, true)
+
+// 禁用AirSense
+client.AirSense.EnableAirSense(gatewaySN, false)
+```
+
+## PSDK负载管理
+
+### SendPSDKCommand
+
+发送PSDK命令到负载设备。
+
+```go
+func (s *PSDKService) SendPSDKCommand(gatewaySN string, cmd *PSDKCommand) error
+```
+
+**参数:**
+- `gatewaySN`: 网关设备序列号
+- `cmd`: PSDK命令
+
+**示例:**
+```go
+cmd := &dji.PSDKCommand{
+    PayloadIndex: "39-0-0", // 负载索引
+    Command:      "take_photo",
+    Params: map[string]interface{}{
+        "mode": "single",
+    },
+}
+
+client.PSDK.SendPSDKCommand(gatewaySN, cmd)
+```
+
+### SendPSDKDataDownlink
+
+发送PSDK下行数据。
+
+```go
+func (s *PSDKService) SendPSDKDataDownlink(gatewaySN string, data *PSDKDataDownlink) error
+```
+
+**示例:**
+```go
+data := &dji.PSDKDataDownlink{
+    PayloadIndex: "39-0-0",
+    Data:         "base64-encoded-data",
+}
+
+client.PSDK.SendPSDKDataDownlink(gatewaySN, data)
+```
+
+### SubscribePSDKDataUplink
+
+订阅PSDK上行数据。
+
+```go
+func (s *PSDKService) SubscribePSDKDataUplink(gatewaySN string, handler func(*PSDKDataUplink)) error
+```
+
+**示例:**
+```go
+client.PSDK.SubscribePSDKDataUplink(gatewaySN, func(data *dji.PSDKDataUplink) {
+    log.Printf("收到PSDK上行数据，负载: %s", data.PayloadIndex)
+    // 处理Base64编码的数据
+})
+```
+
+### SubscribePSDKStatus
+
+订阅PSDK负载状态。
+
+```go
+func (s *PSDKService) SubscribePSDKStatus(gatewaySN string, handler func(*PSDKStatus)) error
+```
+
+**示例:**
+```go
+client.PSDK.SubscribePSDKStatus(gatewaySN, func(status *dji.PSDKStatus) {
+    if status.Online {
+        log.Printf("负载 %s 在线", status.PayloadIndex)
+    } else {
+        log.Printf("负载 %s 离线", status.PayloadIndex)
+    }
+})
 ```

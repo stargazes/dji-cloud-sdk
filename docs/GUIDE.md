@@ -399,3 +399,512 @@ A: 尝试以下方法：
 - [DJI官方文档](https://developer.dji.com/doc/cloud-api-tutorial/cn/)
 - [MQTT协议](https://mqtt.org/)
 - [示例代码](../examples/)
+
+
+### 组织管理
+
+#### 绑定设备到组织
+
+```go
+// 绑定设备
+bindReq := &dji.BindDevicesRequest{
+    BindDevices: []dji.BindDevice{
+        {
+            SN:                 gatewaySN,
+            DeviceCallsign:     "Dock-001",
+            DeviceModelKey:     "0-67-0",
+            OrganizationID:     "org-123456",
+            DeviceBindingCode:  "binding-code-from-dji",
+        },
+    },
+}
+
+client.Organization.BindDevices(gatewaySN, bindReq)
+```
+
+#### 解绑设备
+
+```go
+// 解绑设备
+client.Organization.UnbindDevices(gatewaySN, []string{droneSN})
+```
+
+### 远程解禁
+
+#### 申请飞行区解禁
+
+```go
+// 申请解禁
+unlockReq := &dji.UnlockRequest{
+    FlightID: "flight-" + dji.GenerateUUID(),
+    UnlockAreas: []dji.UnlockArea{
+        {
+            AreaID:    "area-001",
+            Latitude:  22.5431,
+            Longitude: 113.9520,
+            Radius:    500,      // 半径500米
+            Height:    120,      // 高度120米
+            BeginTime: time.Now().UnixMilli(),
+            EndTime:   time.Now().Add(2 * time.Hour).UnixMilli(),
+        },
+    },
+}
+
+client.FlySafe.RequestUnlock(gatewaySN, unlockReq)
+
+// 订阅解禁状态
+client.FlySafe.SubscribeUnlockStatus(gatewaySN, func(status *dji.UnlockStatus) {
+    switch status.Status {
+    case dji.UnlockStatusPending:
+        log.Printf("解禁申请待审核")
+    case dji.UnlockStatusApproved:
+        log.Printf("解禁已批准，有效期至: %d", status.ExpireTime)
+    case dji.UnlockStatusRejected:
+        log.Printf("解禁被拒绝，原因: %s", status.Reason)
+    case dji.UnlockStatusExpired:
+        log.Printf("解禁已过期")
+    }
+})
+
+// 查询解禁状态
+client.FlySafe.QueryUnlockStatus(gatewaySN, unlockReq.FlightID)
+
+// 取消解禁
+client.FlySafe.CancelUnlock(gatewaySN, unlockReq.FlightID)
+```
+
+### AirSense空域感知
+
+#### 订阅AirSense数据
+
+```go
+// 启用AirSense
+client.AirSense.EnableAirSense(gatewaySN, true)
+
+// 订阅AirSense数据
+client.AirSense.SubscribeAirSenseData(gatewaySN, func(data *dji.AirSenseData) {
+    log.Printf("检测到 %d 架飞行器", len(data.Aircrafts))
+    
+    for _, aircraft := range data.Aircrafts {
+        log.Printf("飞行器信息:")
+        log.Printf("  ICAO: %s", aircraft.ICAO)
+        log.Printf("  呼号: %s", aircraft.CallSign)
+        log.Printf("  距离: %.2f米", aircraft.Distance)
+        log.Printf("  高度: %.2f米", aircraft.Altitude)
+        log.Printf("  速度: %.2f m/s", aircraft.Speed)
+        log.Printf("  航向: %.2f度", aircraft.Heading)
+        
+        switch aircraft.ThreatLevel {
+        case dji.ThreatLevelNone:
+            log.Printf("  威胁等级: 无威胁")
+        case dji.ThreatLevelLow:
+            log.Printf("  威胁等级: 低")
+        case dji.ThreatLevelMedium:
+            log.Printf("  威胁等级: 中")
+        case dji.ThreatLevelHigh:
+            log.Printf("  威胁等级: 高")
+        }
+    }
+})
+
+// 订阅AirSense告警
+client.AirSense.SubscribeAirSenseAlert(gatewaySN, func(alert *dji.AirSenseAlert) {
+    alertType := "接近告警"
+    if alert.AlertType == dji.AlertTypeCollision {
+        alertType = "碰撞告警"
+    }
+    
+    log.Printf("%s！", alertType)
+    log.Printf("  目标ICAO: %s", alert.Target.ICAO)
+    log.Printf("  距离: %.2f米", alert.Target.Distance)
+    log.Printf("  告警等级: %d", alert.AlertLevel)
+    
+    // 如果是碰撞告警，可以采取紧急措施
+    if alert.AlertType == dji.AlertTypeCollision && alert.AlertLevel >= 2 {
+        log.Printf("紧急情况！考虑执行返航")
+        // client.Wayline.ReturnHome(gatewaySN)
+    }
+})
+```
+
+### PSDK负载管理
+
+#### 发送PSDK命令
+
+```go
+// 发送PSDK命令到负载设备
+cmd := &dji.PSDKCommand{
+    PayloadIndex: "39-0-0", // 负载索引（type-subtype-gimbalindex）
+    Command:      "take_photo",
+    Params: map[string]interface{}{
+        "mode":     "single",
+        "interval": 2,
+    },
+}
+
+client.PSDK.SendPSDKCommand(gatewaySN, cmd)
+```
+
+#### PSDK数据通信
+
+```go
+// 订阅PSDK上行数据
+client.PSDK.SubscribePSDKDataUplink(gatewaySN, func(data *dji.PSDKDataUplink) {
+    log.Printf("收到PSDK上行数据")
+    log.Printf("  负载索引: %s", data.PayloadIndex)
+    log.Printf("  数据: %s", data.Data) // Base64编码
+    log.Printf("  时间戳: %d", data.Timestamp)
+    
+    // 解码并处理数据
+    // decodedData, _ := base64.StdEncoding.DecodeString(data.Data)
+})
+
+// 发送PSDK下行数据
+downlinkData := &dji.PSDKDataDownlink{
+    PayloadIndex: "39-0-0",
+    Data:         "base64-encoded-data",
+}
+
+client.PSDK.SendPSDKDataDownlink(gatewaySN, downlinkData)
+
+// 订阅PSDK负载状态
+client.PSDK.SubscribePSDKStatus(gatewaySN, func(status *dji.PSDKStatus) {
+    if status.Online {
+        log.Printf("负载 %s 在线", status.PayloadIndex)
+        log.Printf("状态数据: %+v", status.Status)
+    } else {
+        log.Printf("负载 %s 离线", status.PayloadIndex)
+    }
+})
+```
+
+### 媒体管理
+
+#### 媒体文件上传
+
+```go
+// 1. 请求上传凭证
+uploadReq := &dji.MediaUploadRequest{
+    Files: []dji.MediaUploadFile{
+        {
+            FileName:    "photo_001.jpg",
+            Fingerprint: "md5-hash-of-file",
+            ObjectKey:   "media/2024/01/photo_001.jpg",
+        },
+    },
+}
+
+client.Media.RequestMediaUpload(gatewaySN, uploadReq)
+
+// 2. 订阅上传进度
+client.Media.SubscribeMediaUploadProgress(gatewaySN, func(progress *dji.MediaUploadProgress) {
+    log.Printf("文件: %s", progress.FileName)
+    log.Printf("进度: %d%%", progress.Progress)
+    log.Printf("状态: %s", progress.Status)
+    
+    if progress.Status == "success" {
+        log.Printf("文件上传成功")
+    } else if progress.Status == "failed" {
+        log.Printf("文件上传失败，错误码: %d", progress.Result)
+    }
+})
+```
+
+#### 媒体快速上传
+
+```go
+// 快速上传任务产生的媒体文件
+fastUploadReq := &dji.MediaFastUploadRequest{
+    FlightID: "flight-123",
+    Files:    []string{"md5-hash-1", "md5-hash-2"},
+}
+
+client.Media.RequestMediaFastUpload(gatewaySN, fastUploadReq)
+```
+
+#### 媒体文件下载
+
+```go
+// 请求下载媒体文件
+downloadReq := &dji.MediaDownloadRequest{
+    Files: []dji.MediaDownloadFile{
+        {
+            FileName:    "photo_001.jpg",
+            Fingerprint: "md5-hash",
+        },
+    },
+}
+
+client.Media.RequestMediaDownload(gatewaySN, downloadReq)
+```
+
+#### 媒体文件管理
+
+```go
+// 获取媒体文件列表
+client.Media.GetMediaFileList(gatewaySN)
+
+// 删除媒体文件
+deleteReq := &dji.MediaDeleteRequest{
+    Files: []string{"md5-hash-1", "md5-hash-2"},
+}
+
+client.Media.DeleteMedia(gatewaySN, deleteReq)
+```
+
+## 完整应用示例
+
+### 示例1：完整的任务执行流程
+
+```go
+package main
+
+import (
+    "log"
+    "time"
+    
+    dji "gitee.com/stargazes/dji-cloud-sdk.git"
+)
+
+func main() {
+    // 1. 创建客户端
+    config := &dji.ClientConfig{
+        Broker:   "tcp://mqtt.example.com:1883",
+        ClientID: "my-client",
+        Username: "username",
+        Password: "password",
+    }
+    
+    client, err := dji.NewClient(config)
+    if err != nil {
+        log.Fatal(err)
+    }
+    
+    if err := client.Connect(); err != nil {
+        log.Fatal(err)
+    }
+    defer client.Disconnect()
+    
+    gatewaySN := "your-gateway-sn"
+    
+    // 2. 订阅设备状态
+    client.Device.SubscribeOSD(gatewaySN, func(osd *dji.OSDMessage) {
+        log.Printf("电量: %v%%", osd.Data["battery_capacity"])
+    })
+    
+    // 3. 订阅HMS告警
+    client.HMS.SubscribeHMS(gatewaySN, func(hms *dji.HMSMessage) {
+        for _, info := range hms.Data {
+            if info.Level >= dji.HMSLevelWarning {
+                log.Printf("告警: Key=%d, Level=%d", info.Key, info.Level)
+            }
+        }
+    })
+    
+    // 4. 打开舱盖
+    log.Println("打开舱盖...")
+    client.RemoteCtrl.OpenCover(gatewaySN)
+    time.Sleep(10 * time.Second)
+    
+    // 5. 飞行器开机
+    log.Println("飞行器开机...")
+    client.RemoteCtrl.DroneOpen(gatewaySN)
+    time.Sleep(30 * time.Second)
+    
+    // 6. 下发航线任务
+    log.Println("下发航线任务...")
+    taskReq := &dji.FlightTaskPrepareRequest{
+        FlightID:    "flight-" + dji.GenerateUUID(),
+        ExecuteTime: time.Now().Add(2 * time.Minute).UnixMilli(),
+        TaskType:    dji.TaskTypeScheduled,
+        File: &dji.WaylineFile{
+            URL:         "https://example.com/wayline.kmz",
+            Fingerprint: "md5-hash",
+        },
+        RTHAltitude:          100,
+        RTHMode:              dji.RTHModeFixed,
+        OutOfControlAction:   dji.OutOfControlActionRTH,
+        WaylinePrecisionType: dji.WaylinePrecisionRTK,
+    }
+    
+    client.Wayline.PrepareTask(gatewaySN, taskReq)
+    
+    // 7. 订阅任务进度
+    client.Wayline.SubscribeTaskProgress(gatewaySN, func(progress *dji.TaskProgressEvent) {
+        log.Printf("任务进度: %d%%", progress.Output.Progress.Percent)
+        
+        if progress.Output.Status == dji.TaskStatusCompleted {
+            log.Println("任务完成！")
+        }
+    })
+    
+    // 8. 执行任务
+    log.Println("执行任务...")
+    client.Wayline.ExecuteTask(gatewaySN, taskReq.FlightID, nil)
+    
+    // 9. 等待任务完成
+    time.Sleep(30 * time.Minute)
+    
+    // 10. 关闭舱盖
+    log.Println("关闭舱盖...")
+    client.RemoteCtrl.CloseCover(gatewaySN)
+    
+    log.Println("任务流程完成！")
+}
+```
+
+### 示例2：带AirSense的安全飞行
+
+```go
+func safeFlightWithAirSense(client *dji.Client, gatewaySN string) {
+    // 启用AirSense
+    client.AirSense.EnableAirSense(gatewaySN, true)
+    
+    // 监控空域
+    client.AirSense.SubscribeAirSenseAlert(gatewaySN, func(alert *dji.AirSenseAlert) {
+        if alert.AlertType == dji.AlertTypeCollision && alert.AlertLevel >= 2 {
+            log.Printf("碰撞告警！立即返航")
+            client.Wayline.ReturnHome(gatewaySN)
+        }
+    })
+    
+    // 执行任务...
+}
+```
+
+### 示例3：限飞区飞行
+
+```go
+func flyInRestrictedArea(client *dji.Client, gatewaySN string) {
+    // 1. 申请解禁
+    unlockReq := &dji.UnlockRequest{
+        FlightID: "flight-" + dji.GenerateUUID(),
+        UnlockAreas: []dji.UnlockArea{
+            {
+                AreaID:    "area-001",
+                Latitude:  22.5431,
+                Longitude: 113.9520,
+                Radius:    500,
+                Height:    120,
+                BeginTime: time.Now().UnixMilli(),
+                EndTime:   time.Now().Add(2 * time.Hour).UnixMilli(),
+            },
+        },
+    }
+    
+    client.FlySafe.RequestUnlock(gatewaySN, unlockReq)
+    
+    // 2. 等待审批
+    approved := false
+    client.FlySafe.SubscribeUnlockStatus(gatewaySN, func(status *dji.UnlockStatus) {
+        if status.Status == dji.UnlockStatusApproved {
+            approved = true
+            log.Println("解禁已批准，可以开始飞行")
+        }
+    })
+    
+    // 3. 等待批准后执行任务
+    for !approved {
+        time.Sleep(5 * time.Second)
+    }
+    
+    // 4. 执行任务...
+}
+```
+
+## 性能优化建议
+
+### 1. 连接池管理
+
+对于多机场场景，建议使用连接池：
+
+```go
+type ClientPool struct {
+    clients map[string]*dji.Client
+    mu      sync.RWMutex
+}
+
+func (p *ClientPool) GetClient(gatewaySN string) *dji.Client {
+    p.mu.RLock()
+    defer p.mu.RUnlock()
+    return p.clients[gatewaySN]
+}
+```
+
+### 2. 消息批处理
+
+批量处理消息可以提高效率：
+
+```go
+type MessageBatcher struct {
+    messages []interface{}
+    mu       sync.Mutex
+    ticker   *time.Ticker
+}
+
+func (b *MessageBatcher) Add(msg interface{}) {
+    b.mu.Lock()
+    defer b.mu.Unlock()
+    b.messages = append(b.messages, msg)
+}
+
+func (b *MessageBatcher) Flush() {
+    b.mu.Lock()
+    defer b.mu.Unlock()
+    // 批量处理消息
+    b.messages = b.messages[:0]
+}
+```
+
+### 3. 错误重试
+
+实现指数退避重试：
+
+```go
+func retryWithBackoff(fn func() error, maxRetries int) error {
+    for i := 0; i < maxRetries; i++ {
+        if err := fn(); err == nil {
+            return nil
+        }
+        time.Sleep(time.Duration(1<<uint(i)) * time.Second)
+    }
+    return fmt.Errorf("max retries exceeded")
+}
+```
+
+## 故障排查
+
+### 问题1：MQTT连接频繁断开
+
+**可能原因:**
+1. 网络不稳定
+2. Keep-alive时间设置不当
+3. 防火墙限制
+
+**解决方案:**
+```go
+config := &dji.ClientConfig{
+    Broker:   "tcp://mqtt.example.com:1883",
+    ClientID: "my-client",
+    Username: "username",
+    Password: "password",
+    // 增加keep-alive时间
+    // 实现自动重连
+}
+```
+
+### 问题2：任务执行失败
+
+**排查步骤:**
+1. 检查设备状态（电量、GPS信号）
+2. 检查航线文件是否正确
+3. 查看HMS告警
+4. 检查任务参数
+
+### 问题3：直播延迟高
+
+**优化方案:**
+1. 降低直播清晰度
+2. 使用WebRTC协议
+3. 优化网络带宽
+4. 检查服务器性能

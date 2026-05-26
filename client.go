@@ -24,17 +24,21 @@ type Client struct {
 	mqttClient mqtt.Client
 
 	// 功能模块
-	Device     *DeviceService     // 设备管理
-	Wayline    *WaylineService    // 航线管理
-	Live       *LiveService       // 直播功能
-	Media      *MediaService      // 媒体管理
-	HMS        *HMSService        // 健康管理
-	Firmware   *FirmwareService   // 固件升级
-	RemoteLog  *RemoteLogService  // 远程日志
-	Config     *ConfigService     // 配置管理
-	DRC        *DRCService        // 指令飞行
-	FlyRegion  *FlyRegionService  // 自定义飞行区
-	RemoteCtrl *RemoteCtrlService // 远程控制
+	Device       *DeviceService       // 设备管理
+	Organization *OrganizationService // 组织管理
+	Wayline      *WaylineService      // 航线管理
+	Live         *LiveService         // 直播功能
+	Media        *MediaService        // 媒体管理
+	HMS          *HMSService          // 健康管理
+	Firmware     *FirmwareService     // 固件升级
+	RemoteLog    *RemoteLogService    // 远程日志
+	Config       *ConfigService       // 配置管理
+	DRC          *DRCService          // 指令飞行
+	FlyRegion    *FlyRegionService    // 自定义飞行区
+	FlySafe      *FlySafeService      // 远程解禁
+	AirSense     *AirSenseService     // 空域感知
+	PSDK         *PSDKService         // PSDK负载
+	RemoteCtrl   *RemoteCtrlService   // 远程控制
 
 	// 消息处理器
 	handlers *MessageHandlers
@@ -72,6 +76,7 @@ func NewClient(config *ClientConfig) (*Client, error) {
 
 	// 初始化各个服务模块
 	client.Device = NewDeviceService(client)
+	client.Organization = NewOrganizationService(client)
 	client.Wayline = NewWaylineService(client)
 	client.Live = NewLiveService(client)
 	client.Media = NewMediaService(client)
@@ -79,6 +84,12 @@ func NewClient(config *ClientConfig) (*Client, error) {
 	client.Firmware = NewFirmwareService(client)
 	client.RemoteLog = NewRemoteLogService(client)
 	client.Config = NewConfigService(client)
+	client.DRC = NewDRCService(client)
+	client.FlyRegion = NewFlyRegionService(client)
+	client.FlySafe = NewFlySafeService(client)
+	client.AirSense = NewAirSenseService(client)
+	client.PSDK = NewPSDKService(client)
+	client.RemoteCtrl = NewRemoteCtrlService(client)
 	client.DRC = NewDRCService(client)
 	client.FlyRegion = NewFlyRegionService(client)
 	client.RemoteCtrl = NewRemoteCtrlService(client)
