@@ -30,12 +30,12 @@ type FlyRegionFile struct {
 func (s *FlyRegionService) UpdateCustomFlyRegion(gatewaySN string, req *CustomFlyRegionRequest) error {
 	msg := NewBaseMessage("custom_fly_area_update")
 	msg.Data = req
-	
+
 	payload, err := json.Marshal(msg)
 	if err != nil {
 		return fmt.Errorf("序列化自定义飞行区更新消息失败: %w", err)
 	}
-	
+
 	topic := TopicServices(gatewaySN)
 	return s.client.Publish(topic, payload)
 }
@@ -44,12 +44,12 @@ func (s *FlyRegionService) UpdateCustomFlyRegion(gatewaySN string, req *CustomFl
 func (s *FlyRegionService) SyncCustomFlyRegion(gatewaySN string) error {
 	msg := NewBaseMessage("custom_fly_area_sync")
 	msg.Data = map[string]interface{}{}
-	
+
 	payload, err := json.Marshal(msg)
 	if err != nil {
 		return fmt.Errorf("序列化自定义飞行区同步消息失败: %w", err)
 	}
-	
+
 	topic := TopicServices(gatewaySN)
 	return s.client.Publish(topic, payload)
 }

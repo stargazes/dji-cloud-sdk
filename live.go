@@ -27,12 +27,12 @@ type StartLiveRequest struct {
 func (s *LiveService) StartLive(gatewaySN string, req *StartLiveRequest) error {
 	msg := NewBaseMessage("live_start_push")
 	msg.Data = req
-	
+
 	payload, err := json.Marshal(msg)
 	if err != nil {
 		return fmt.Errorf("序列化开始直播消息失败: %w", err)
 	}
-	
+
 	topic := TopicServices(gatewaySN)
 	return s.client.Publish(topic, payload)
 }
@@ -43,12 +43,12 @@ func (s *LiveService) StopLive(gatewaySN string, videoID string) error {
 	msg.Data = map[string]interface{}{
 		"video_id": videoID,
 	}
-	
+
 	payload, err := json.Marshal(msg)
 	if err != nil {
 		return fmt.Errorf("序列化停止直播消息失败: %w", err)
 	}
-	
+
 	topic := TopicServices(gatewaySN)
 	return s.client.Publish(topic, payload)
 }
@@ -60,12 +60,12 @@ func (s *LiveService) ChangeLiveCamera(gatewaySN string, videoID string, cameraP
 		"video_id":        videoID,
 		"camera_position": cameraPosition,
 	}
-	
+
 	payload, err := json.Marshal(msg)
 	if err != nil {
 		return fmt.Errorf("序列化切换相机消息失败: %w", err)
 	}
-	
+
 	topic := TopicServices(gatewaySN)
 	return s.client.Publish(topic, payload)
 }
@@ -76,12 +76,12 @@ func (s *LiveService) ChangeLiveLens(gatewaySN string, videoType VideoType) erro
 	msg.Data = map[string]interface{}{
 		"video_type": videoType,
 	}
-	
+
 	payload, err := json.Marshal(msg)
 	if err != nil {
 		return fmt.Errorf("序列化切换镜头消息失败: %w", err)
 	}
-	
+
 	topic := TopicServices(gatewaySN)
 	return s.client.Publish(topic, payload)
 }
@@ -93,12 +93,12 @@ func (s *LiveService) SetLiveQuality(gatewaySN string, videoID string, quality L
 		"video_id":      videoID,
 		"video_quality": quality,
 	}
-	
+
 	payload, err := json.Marshal(msg)
 	if err != nil {
 		return fmt.Errorf("序列化设置清晰度消息失败: %w", err)
 	}
-	
+
 	topic := TopicServices(gatewaySN)
 	return s.client.Publish(topic, payload)
 }

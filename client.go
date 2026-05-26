@@ -22,7 +22,7 @@ type ClientConfig struct {
 type Client struct {
 	config     *ClientConfig
 	mqttClient mqtt.Client
-	
+
 	// 功能模块
 	Device     *DeviceService     // 设备管理
 	Wayline    *WaylineService    // 航线管理
@@ -35,7 +35,7 @@ type Client struct {
 	DRC        *DRCService        // 指令飞行
 	FlyRegion  *FlyRegionService  // 自定义飞行区
 	RemoteCtrl *RemoteCtrlService // 远程控制
-	
+
 	// 消息处理器
 	handlers *MessageHandlers
 }
@@ -52,15 +52,15 @@ func NewClient(config *ClientConfig) (*Client, error) {
 	if config.Broker == "" {
 		return nil, fmt.Errorf("broker地址不能为空")
 	}
-	
+
 	if config.ClientID == "" {
 		return nil, fmt.Errorf("clientID不能为空")
 	}
-	
+
 	if config.Timeout == 0 {
 		config.Timeout = 30 * time.Second
 	}
-	
+
 	client := &Client{
 		config: config,
 		handlers: &MessageHandlers{
@@ -69,7 +69,7 @@ func NewClient(config *ClientConfig) (*Client, error) {
 			EventHandlers: make(map[string]EventHandler),
 		},
 	}
-	
+
 	// 初始化各个服务模块
 	client.Device = NewDeviceService(client)
 	client.Wayline = NewWaylineService(client)
@@ -82,7 +82,7 @@ func NewClient(config *ClientConfig) (*Client, error) {
 	client.DRC = NewDRCService(client)
 	client.FlyRegion = NewFlyRegionService(client)
 	client.RemoteCtrl = NewRemoteCtrlService(client)
-	
+
 	return client, nil
 }
 
@@ -96,27 +96,27 @@ func (c *Client) Connect() error {
 	opts.SetConnectTimeout(c.config.Timeout)
 	opts.SetAutoReconnect(true)
 	opts.SetCleanSession(true)
-	
+
 	if c.config.TLS != nil {
 		opts.SetTLSConfig(c.config.TLS)
 	}
-	
+
 	// 设置连接丢失处理
 	opts.SetConnectionLostHandler(func(client mqtt.Client, err error) {
 		fmt.Printf("MQTT连接丢失: %v\n", err)
 	})
-	
+
 	// 设置连接成功处理
 	opts.SetOnConnectHandler(func(client mqtt.Client) {
 		fmt.Println("MQTT连接成功")
 	})
-	
+
 	c.mqttClient = mqtt.NewClient(opts)
-	
+
 	if token := c.mqttClient.Connect(); token.Wait() && token.Error() != nil {
 		return fmt.Errorf("连接MQTT服务器失败: %w", token.Error())
 	}
-	
+
 	return nil
 }
 
@@ -137,7 +137,7 @@ func (c *Client) Publish(topic string, payload interface{}) error {
 	if !c.IsConnected() {
 		return fmt.Errorf("MQTT未连接")
 	}
-	
+
 	token := c.mqttClient.Publish(topic, 1, false, payload)
 	token.Wait()
 	return token.Error()
@@ -148,7 +148,7 @@ func (c *Client) Subscribe(topic string, callback mqtt.MessageHandler) error {
 	if !c.IsConnected() {
 		return fmt.Errorf("MQTT未连接")
 	}
-	
+
 	token := c.mqttClient.Subscribe(topic, 1, callback)
 	token.Wait()
 	return token.Error()
@@ -159,7 +159,7 @@ func (c *Client) Unsubscribe(topics ...string) error {
 	if !c.IsConnected() {
 		return fmt.Errorf("MQTT未连接")
 	}
-	
+
 	token := c.mqttClient.Unsubscribe(topics...)
 	token.Wait()
 	return token.Error()

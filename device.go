@@ -3,6 +3,7 @@ package dji
 import (
 	"encoding/json"
 	"fmt"
+	"time"
 
 	mqtt "github.com/eclipse/paho.mqtt.golang"
 )
@@ -20,7 +21,7 @@ func NewDeviceService(client *Client) *DeviceService {
 // SubscribeOSD 订阅设备OSD数据（定频上报，0.5Hz）
 func (s *DeviceService) SubscribeOSD(deviceSN string, handler OSDHandler) error {
 	topic := TopicOSD(deviceSN)
-	
+
 	callback := func(client mqtt.Client, msg mqtt.Message) {
 		var osdMsg OSDMessage
 		if err := json.Unmarshal(msg.Payload(), &osdMsg); err != nil {
@@ -29,14 +30,14 @@ func (s *DeviceService) SubscribeOSD(deviceSN string, handler OSDHandler) error 
 		}
 		handler(&osdMsg)
 	}
-	
+
 	return s.client.Subscribe(topic, callback)
 }
 
 // SubscribeState 订阅设备State数据（状态变化时上报）
 func (s *DeviceService) SubscribeState(deviceSN string, handler StateHandler) error {
 	topic := TopicState(deviceSN)
-	
+
 	callback := func(client mqtt.Client, msg mqtt.Message) {
 		var stateMsg StateMessage
 		if err := json.Unmarshal(msg.Payload(), &stateMsg); err != nil {
@@ -45,7 +46,7 @@ func (s *DeviceService) SubscribeState(deviceSN string, handler StateHandler) er
 		}
 		handler(&stateMsg)
 	}
-	
+
 	return s.client.Subscribe(topic, callback)
 }
 
@@ -53,12 +54,12 @@ func (s *DeviceService) SubscribeState(deviceSN string, handler StateHandler) er
 func (s *DeviceService) SetProperty(gatewaySN string, properties PropertySetData) error {
 	msg := NewBaseMessage("")
 	msg.Data = properties
-	
+
 	payload, err := json.Marshal(msg)
 	if err != nil {
 		return fmt.Errorf("序列化属性设置消息失败: %w", err)
 	}
-	
+
 	topic := TopicPropertySet(gatewaySN)
 	return s.client.Publish(topic, payload)
 }
@@ -69,15 +70,15 @@ func (s *DeviceService) UpdateTopology(gatewaySN string, topoData *UpdateTopoDat
 		TID:       GenerateUUID(),
 		BID:       GenerateUUID(),
 		Method:    "update_topo",
-		Timestamp: msg.Timestamp,
+		Timestamp: time.Now().UnixMilli(),
 		Data:      topoData,
 	}
-	
+
 	payload, err := json.Marshal(msg)
 	if err != nil {
 		return fmt.Errorf("序列化拓扑更新消息失败: %w", err)
 	}
-	
+
 	topic := TopicStatus(gatewaySN)
 	return s.client.Publish(topic, payload)
 }
@@ -85,7 +86,7 @@ func (s *DeviceService) UpdateTopology(gatewaySN string, topoData *UpdateTopoDat
 // SubscribePropertySetReply 订阅属性设置回复
 func (s *DeviceService) SubscribePropertySetReply(gatewaySN string, handler func(*PropertySetReply)) error {
 	topic := TopicPropertySetReply(gatewaySN)
-	
+
 	callback := func(client mqtt.Client, msg mqtt.Message) {
 		var reply PropertySetReply
 		if err := json.Unmarshal(msg.Payload(), &reply); err != nil {
@@ -94,7 +95,7 @@ func (s *DeviceService) SubscribePropertySetReply(gatewaySN string, handler func
 		}
 		handler(&reply)
 	}
-	
+
 	return s.client.Subscribe(topic, callback)
 }
 
@@ -107,36 +108,36 @@ func GetDeviceProperty(data map[string]interface{}, key string) (interface{}, bo
 // DevicePropertyKeys 常用设备属性键名
 var DevicePropertyKeys = struct {
 	// 机场基本信息
-	Latitude              string
-	Longitude             string
-	Height                string
-	Heading               string
-	ModeCode              string
-	CoverState            string
-	DroneInDock           string
-	
+	Latitude    string
+	Longitude   string
+	Height      string
+	Heading     string
+	ModeCode    string
+	CoverState  string
+	DroneInDock string
+
 	// 电池信息
-	DroneChargeState      string
-	BackupBattery         string
-	BatteryStoreMode      string
-	
+	DroneChargeState string
+	BackupBattery    string
+	BatteryStoreMode string
+
 	// 环境信息
-	Temperature           string
-	Humidity              string
-	WindSpeed             string
-	Rainfall              string
-	
+	Temperature string
+	Humidity    string
+	WindSpeed   string
+	Rainfall    string
+
 	// 网络状态
-	NetworkState          string
-	WirelessLink          string
-	
+	NetworkState string
+	WirelessLink string
+
 	// 任务状态
-	FlightTaskStepCode    string
-	JobNumber             string
-	
+	FlightTaskStepCode string
+	JobNumber          string
+
 	// 存储信息
-	Storage               string
-	MediaFileDetail       string
+	Storage         string
+	MediaFileDetail string
 }{
 	Latitude:           "latitude",
 	Longitude:          "longitude",

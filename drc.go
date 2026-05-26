@@ -38,7 +38,7 @@ func (s *DRCService) SendDRCCommand(gatewaySN string, cmd *DRCCommand) error {
 	if err != nil {
 		return fmt.Errorf("序列化DRC指令失败: %w", err)
 	}
-	
+
 	topic := TopicDRCDown(gatewaySN)
 	return s.client.Publish(topic, payload)
 }
@@ -55,14 +55,14 @@ func (s *DRCService) DroneControl(gatewaySN string, data *DroneControlData) erro
 			"w":   data.W,
 		},
 	}
-	
+
 	return s.SendDRCCommand(gatewaySN, cmd)
 }
 
 // SubscribeDRCUp 订阅DRC上行消息（设备响应）
 func (s *DRCService) SubscribeDRCUp(gatewaySN string, handler func(*DRCResponse)) error {
 	topic := TopicDRCUp(gatewaySN)
-	
+
 	callback := func(client mqtt.Client, msg mqtt.Message) {
 		var response DRCResponse
 		if err := json.Unmarshal(msg.Payload(), &response); err != nil {
@@ -71,7 +71,7 @@ func (s *DRCService) SubscribeDRCUp(gatewaySN string, handler func(*DRCResponse)
 		}
 		handler(&response)
 	}
-	
+
 	return s.client.Subscribe(topic, callback)
 }
 

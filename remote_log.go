@@ -27,12 +27,12 @@ type LogUploadRequest struct {
 func (s *RemoteLogService) RequestLogUpload(gatewaySN string, req *LogUploadRequest) error {
 	msg := NewBaseMessage("fileupload_start")
 	msg.Data = req
-	
+
 	payload, err := json.Marshal(msg)
 	if err != nil {
 		return fmt.Errorf("序列化日志上传请求失败: %w", err)
 	}
-	
+
 	topic := TopicServices(gatewaySN)
 	return s.client.Publish(topic, payload)
 }
@@ -41,12 +41,12 @@ func (s *RemoteLogService) RequestLogUpload(gatewaySN string, req *LogUploadRequ
 func (s *RemoteLogService) CancelLogUpload(gatewaySN string) error {
 	msg := NewBaseMessage("fileupload_cancel")
 	msg.Data = map[string]interface{}{}
-	
+
 	payload, err := json.Marshal(msg)
 	if err != nil {
 		return fmt.Errorf("序列化取消日志上传消息失败: %w", err)
 	}
-	
+
 	topic := TopicServices(gatewaySN)
 	return s.client.Publish(topic, payload)
 }

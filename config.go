@@ -25,12 +25,12 @@ type ConfigUpdateRequest struct {
 func (s *ConfigService) UpdateConfig(gatewaySN string, req *ConfigUpdateRequest) error {
 	msg := NewBaseMessage("config")
 	msg.Data = req
-	
+
 	payload, err := json.Marshal(msg)
 	if err != nil {
 		return fmt.Errorf("序列化配置更新消息失败: %w", err)
 	}
-	
+
 	topic := TopicServices(gatewaySN)
 	return s.client.Publish(topic, payload)
 }
@@ -44,6 +44,6 @@ func (s *ConfigService) UpdateNTPConfig(gatewaySN string, ntpServerURL string) e
 			"ntp_server_url": ntpServerURL,
 		},
 	}
-	
+
 	return s.UpdateConfig(gatewaySN, req)
 }

@@ -4,12 +4,12 @@ import "time"
 
 // BaseMessage MQTT消息基础结构
 type BaseMessage struct {
-	TID       string      `json:"tid"`                 // 事务UUID
-	BID       string      `json:"bid"`                 // 业务UUID
-	Timestamp int64       `json:"timestamp"`           // 毫秒时间戳
-	Gateway   string      `json:"gateway,omitempty"`   // 网关设备序列号
-	Method    string      `json:"method,omitempty"`    // 方法名
-	Data      interface{} `json:"data"`                // 消息内容
+	TID       string      `json:"tid"`                  // 事务UUID
+	BID       string      `json:"bid"`                  // 业务UUID
+	Timestamp int64       `json:"timestamp"`            // 毫秒时间戳
+	Gateway   string      `json:"gateway,omitempty"`    // 网关设备序列号
+	Method    string      `json:"method,omitempty"`     // 方法名
+	Data      interface{} `json:"data"`                 // 消息内容
 	NeedReply int         `json:"need_reply,omitempty"` // 是否需要回复(0:不需要, 1:需要)
 }
 
@@ -71,13 +71,13 @@ type StatusMessage struct {
 
 // UpdateTopoData 设备拓扑更新数据
 type UpdateTopoData struct {
-	Domain        string       `json:"domain"`         // 网关设备命名空间
-	Type          int          `json:"type"`           // 网关设备产品类型
-	SubType       int          `json:"sub_type"`       // 网关设备产品子类型
-	DeviceSecret  string       `json:"device_secret"`  // 网关设备密钥
-	Nonce         string       `json:"nonce"`          // nonce
-	ThingVersion  string       `json:"thing_version"`  // 物模型版本
-	SubDevices    []SubDevice  `json:"sub_devices"`    // 子设备列表
+	Domain       string      `json:"domain"`        // 网关设备命名空间
+	Type         int         `json:"type"`          // 网关设备产品类型
+	SubType      int         `json:"sub_type"`      // 网关设备产品子类型
+	DeviceSecret string      `json:"device_secret"` // 网关设备密钥
+	Nonce        string      `json:"nonce"`         // nonce
+	ThingVersion string      `json:"thing_version"` // 物模型版本
+	SubDevices   []SubDevice `json:"sub_devices"`   // 子设备列表
 }
 
 // SubDevice 子设备信息
@@ -110,14 +110,14 @@ type PropertySetResult struct {
 type TaskStatus string
 
 const (
-	TaskStatusSent         TaskStatus = "sent"          // 已下发
-	TaskStatusInProgress   TaskStatus = "in_progress"   // 执行中
-	TaskStatusOK           TaskStatus = "ok"            // 执行成功
-	TaskStatusFailed       TaskStatus = "failed"        // 失败
-	TaskStatusCanceled     TaskStatus = "canceled"      // 取消或终止
-	TaskStatusPaused       TaskStatus = "paused"        // 暂停
-	TaskStatusRejected     TaskStatus = "rejected"      // 拒绝
-	TaskStatusTimeout      TaskStatus = "timeout"       // 超时
+	TaskStatusSent          TaskStatus = "sent"           // 已下发
+	TaskStatusInProgress    TaskStatus = "in_progress"    // 执行中
+	TaskStatusOK            TaskStatus = "ok"             // 执行成功
+	TaskStatusFailed        TaskStatus = "failed"         // 失败
+	TaskStatusCanceled      TaskStatus = "canceled"       // 取消或终止
+	TaskStatusPaused        TaskStatus = "paused"         // 暂停
+	TaskStatusRejected      TaskStatus = "rejected"       // 拒绝
+	TaskStatusTimeout       TaskStatus = "timeout"        // 超时
 	TaskStatusPartiallyDone TaskStatus = "partially_done" // 部分完成
 )
 
@@ -125,8 +125,8 @@ const (
 type TaskType int
 
 const (
-	TaskTypeImmediate  TaskType = 0 // 立即任务
-	TaskTypeScheduled  TaskType = 1 // 定时任务
+	TaskTypeImmediate   TaskType = 0 // 立即任务
+	TaskTypeScheduled   TaskType = 1 // 定时任务
 	TaskTypeConditional TaskType = 2 // 条件任务
 )
 
@@ -142,9 +142,9 @@ const (
 type OutOfControlAction int
 
 const (
-	OutOfControlActionRTH    OutOfControlAction = 0 // 返航
-	OutOfControlActionHover  OutOfControlAction = 1 // 悬停
-	OutOfControlActionLand   OutOfControlAction = 2 // 降落
+	OutOfControlActionRTH   OutOfControlAction = 0 // 返航
+	OutOfControlActionHover OutOfControlAction = 1 // 悬停
+	OutOfControlActionLand  OutOfControlAction = 2 // 降落
 )
 
 // WaylinePrecisionType 航线精度类型
