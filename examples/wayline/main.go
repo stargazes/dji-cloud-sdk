@@ -4,7 +4,7 @@ import (
 	"log"
 	"time"
 
-	dji "github.com/yourusername/dji-dock3-sdk"
+	dji "gitee.com/stargazes/dji-cloud-sdk.git"
 )
 
 func main() {
@@ -34,7 +34,7 @@ func main() {
 			progress.Output.Status,
 			progress.Output.Progress.Percent,
 			progress.Output.Progress.CurrentStep)
-		
+
 		if progress.Output.Ext.FlightID != "" {
 			log.Printf("  任务ID: %s", progress.Output.Ext.FlightID)
 			log.Printf("  当前航点: %d", progress.Output.Ext.CurrentWaypointIndex)
@@ -54,11 +54,11 @@ func main() {
 			URL:         "https://example.com/wayline.kmz",
 			Fingerprint: "md5-hash-of-file",
 		},
-		RTHAltitude:          100,
-		RTHMode:              dji.RTHModeFixed,
-		OutOfControlAction:   dji.OutOfControlActionRTH,
+		RTHAltitude:           100,
+		RTHMode:               dji.RTHModeFixed,
+		OutOfControlAction:    dji.OutOfControlActionRTH,
 		ExitWaylineWhenRCLost: 0,
-		WaylinePrecisionType: dji.WaylinePrecisionRTK,
+		WaylinePrecisionType:  dji.WaylinePrecisionRTK,
 	}
 
 	log.Println("下发航线任务...")

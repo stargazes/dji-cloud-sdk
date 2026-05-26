@@ -1,4 +1,4 @@
-module github.com/yourusername/dji-dock3-sdk
+module gitee.com/stargazes/dji-cloud-sdk.git
 
 go 1.21
 

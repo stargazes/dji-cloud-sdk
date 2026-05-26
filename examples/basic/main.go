@@ -4,7 +4,7 @@ import (
 	"log"
 	"time"
 
-	dji "github.com/yourusername/dji-dock3-sdk"
+	dji "gitee.com/stargazes/dji-cloud-sdk.git"
 )
 
 func main() {
@@ -37,7 +37,7 @@ func main() {
 	// 订阅设备OSD数据
 	err = client.Device.SubscribeOSD(gatewaySN, func(osd *dji.OSDMessage) {
 		log.Printf("收到OSD数据: Gateway=%s, Timestamp=%d", osd.Gateway, osd.Timestamp)
-		
+
 		// 获取特定属性
 		if lat, ok := dji.GetDeviceProperty(osd.Data, dji.DevicePropertyKeys.Latitude); ok {
 			log.Printf("  纬度: %v", lat)

@@ -4,7 +4,7 @@ import (
 	"log"
 	"time"
 
-	dji "github.com/yourusername/dji-dock3-sdk"
+	dji "gitee.com/stargazes/dji-cloud-sdk.git"
 )
 
 func main() {

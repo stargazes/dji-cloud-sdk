@@ -26,13 +26,13 @@ SDK采用模块化设计，主要包含以下模块：
 ### 1. 安装
 
 ```bash
-go get github.com/yourusername/dji-dock3-sdk
+go get gitee.com/stargazes/dji-cloud-sdk.git
 ```
 
 ### 2. 创建客户端
 
 ```go
-import dji "github.com/yourusername/dji-dock3-sdk"
+import dji "gitee.com/stargazes/dji-cloud-sdk.git"
 
 config := &dji.ClientConfig{
     Broker:   "tcp://mqtt.example.com:1883",

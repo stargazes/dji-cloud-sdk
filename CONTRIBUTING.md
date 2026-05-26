@@ -8,7 +8,7 @@
 
 如果您发现了bug或有功能建议，请：
 
-1. 在 [Issues](https://github.com/yourusername/dji-dock3-sdk/issues) 中搜索是否已有相关问题
+1. 在 [Issues](https://gitee.com/stargazes/dji-cloud-sdk.git/issues) 中搜索是否已有相关问题
 2. 如果没有，创建新的Issue，并提供：
    - 清晰的标题和描述
    - 复现步骤（如果是bug）
@@ -50,7 +50,7 @@ chore: 构建过程或辅助工具的变动
 
 ```bash
 # 克隆仓库
-git clone https://github.com/yourusername/dji-dock3-sdk.git
+git clone https://gitee.com/stargazes/dji-cloud-sdk.git.git
 cd dji-dock3-sdk
 
 # 安装依赖

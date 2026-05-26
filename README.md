@@ -22,7 +22,7 @@
 ## 安装
 
 ```bash
-go get github.com/yourusername/dji-dock3-sdk
+go get gitee.com/stargazes/dji-cloud-sdk.git
 ```
 
 ## 快速开始
@@ -34,7 +34,7 @@ import (
     "log"
     "time"
     
-    dji "github.com/yourusername/dji-dock3-sdk"
+    dji "gitee.com/stargazes/dji-cloud-sdk.git"
 )
 
 func main() {

@@ -116,7 +116,7 @@ git commit -m "feat: 初始版本 - DJI Dock 3 SDK v1.0.0"
 
 ```bash
 # 关联远程仓库（替换为您的GitHub用户名）
-git remote add origin https://github.com/yourusername/dji-dock3-sdk.git
+git remote add origin https://gitee.com/stargazes/dji-cloud-sdk.git.git
 
 # 推送到GitHub
 git branch -M main
@@ -125,7 +125,7 @@ git push -u origin main
 
 ### 步骤4: 更新README中的链接
 
-在 `README.md` 中，将所有的 `github.com/yourusername/dji-dock3-sdk` 替换为您的实际仓库地址。
+在 `README.md` 中，将所有的 `gitee.com/stargazes/dji-cloud-sdk.git` 替换为您的实际仓库地址。
 
 ```bash
 # 使用sed命令批量替换（Linux/Mac）
@@ -233,8 +233,8 @@ git push origin v1.1.0
 
 [![Go Version](https://img.shields.io/github/go-mod/go-version/yourusername/dji-dock3-sdk)](https://golang.org/)
 [![License](https://img.shields.io/github/license/yourusername/dji-dock3-sdk)](LICENSE)
-[![Release](https://img.shields.io/github/v/release/yourusername/dji-dock3-sdk)](https://github.com/yourusername/dji-dock3-sdk/releases)
-[![Go Report Card](https://goreportcard.com/badge/github.com/yourusername/dji-dock3-sdk)](https://goreportcard.com/report/github.com/yourusername/dji-dock3-sdk)
+[![Release](https://img.shields.io/github/v/release/yourusername/dji-dock3-sdk)](https://gitee.com/stargazes/dji-cloud-sdk.git/releases)
+[![Go Report Card](https://goreportcard.com/badge/gitee.com/stargazes/dji-cloud-sdk.git)](https://goreportcard.com/report/gitee.com/stargazes/dji-cloud-sdk.git)
 ```
 
 ### 2. 添加Topics

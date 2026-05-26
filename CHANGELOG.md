@@ -31,5 +31,5 @@
 - 提供 4 个完整示例
 - 包含部署指南和架构说明
 
-[Unreleased]: https://github.com/yourusername/dji-dock3-sdk/compare/v1.0.0...HEAD
-[1.0.0]: https://github.com/yourusername/dji-dock3-sdk/releases/tag/v1.0.0
+[Unreleased]: https://gitee.com/stargazes/dji-cloud-sdk.git/compare/v1.0.0...HEAD
+[1.0.0]: https://gitee.com/stargazes/dji-cloud-sdk.git/releases/tag/v1.0.0
