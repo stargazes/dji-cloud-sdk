@@ -25,8 +25,8 @@ https://developer.dji.com/doc/cloud-api-tutorial/cn/api-reference/dock-to-cloud/
 | 自定义飞行区 | 2 | 2 | 100% | ✅ 完成 |
 | 远程解禁 | 3 | 3 | 100% | ✅ 完成 |
 | AirSense | 3 | 3 | 100% | ✅ 完成 |
-| PSDK负载 | 3 | 3 | 100% | ✅ 完成 |
-| **总计** | **87** | **87** | **100%** | ✅ **完成** |
+| PSDK负载 | 5 | 5 | 100% | ✅ 完成 |
+| **总计** | **89** | **89** | **100%** | ✅ **完成** |
 
 ## 详细审计
 
@@ -282,18 +282,22 @@ https://developer.dji.com/doc/cloud-api-tutorial/cn/api-reference/dock-to-cloud/
 
 ---
 
-### 15. PSDK负载模块 (psdk.go) ✅
+### 14. PSDK负载模块 (psdk.go) ✅
 
 #### Topic路径
 - Services: `thing/product/{sn}/services` ✅
 - Events: `thing/product/{sn}/events` ✅
 
 #### API列表
-1. ✅ `psdk_command_send` - 发送PSDK命令
-2. ✅ `psdk_data_down` - 发送PSDK下行数据
-3. ✅ 订阅PSDK上行数据事件
+1. ✅ `psdk_command` - 发送PSDK命令
+2. ✅ `psdk_data_downlink` - 发送PSDK下行数据
+3. ✅ `psdk_widget_value_set` - 发送Widget值
+4. ✅ 订阅PSDK上行数据事件
+5. ✅ 订阅PSDK负载状态事件
 
 **状态**: 完全符合官方文档
+**文档**: [PSDK_API.md](./PSDK_API.md)
+**示例**: [examples/psdk/main.go](../examples/psdk/main.go)
 
 ---
 
