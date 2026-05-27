@@ -35,10 +35,11 @@ type Client struct {
 	Config       *ConfigService       // 配置管理
 	DRC          *DRCService          // 指令飞行
 	FlyRegion    *FlyRegionService    // 自定义飞行区
-	FlySafe      *FlySafeService      // 远程解禁
-	AirSense     *AirSenseService     // 空域感知
-	PSDK         *PSDKService         // PSDK负载
-	RemoteCtrl   *RemoteCtrlService   // 远程控制
+	FlySafe       *FlySafeService       // 远程解禁
+	AirSense      *AirSenseService      // 空域感知
+	PSDK          *PSDKService          // PSDK负载
+	RemoteCtrl    *RemoteCtrlService    // 远程调试
+	RemoteControl *RemoteControlService // 远程控制(高级DRC)
 
 	// 消息处理器
 	handlers *MessageHandlers
@@ -90,9 +91,9 @@ func NewClient(config *ClientConfig) (*Client, error) {
 	client.AirSense = NewAirSenseService(client)
 	client.PSDK = NewPSDKService(client)
 	client.RemoteCtrl = NewRemoteCtrlService(client)
+	client.RemoteControl = NewRemoteControlService(client)
 	client.DRC = NewDRCService(client)
 	client.FlyRegion = NewFlyRegionService(client)
-	client.RemoteCtrl = NewRemoteCtrlService(client)
 
 	return client, nil
 }

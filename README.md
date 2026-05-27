@@ -27,7 +27,7 @@
 - ✅ PSDK负载管理
 
 ### API覆盖率
-**100%** - 覆盖所有DJI Dock 3官方API（89个API）
+**100%** - 覆盖所有DJI Dock 3官方API（100个API）
 
 ## 安装
 

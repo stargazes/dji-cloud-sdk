@@ -91,33 +91,7 @@ func (s *RemoteCtrlService) CloseCover(gatewaySN string) error {
 	return s.client.Publish(topic, payload)
 }
 
-// PutterOpen 推杆打开
-func (s *RemoteCtrlService) PutterOpen(gatewaySN string) error {
-	msg := NewBaseMessage("putter_open")
-	msg.Data = map[string]interface{}{}
 
-	payload, err := json.Marshal(msg)
-	if err != nil {
-		return fmt.Errorf("序列化推杆打开消息失败: %w", err)
-	}
-
-	topic := TopicServices(gatewaySN)
-	return s.client.Publish(topic, payload)
-}
-
-// PutterClose 推杆关闭
-func (s *RemoteCtrlService) PutterClose(gatewaySN string) error {
-	msg := NewBaseMessage("putter_close")
-	msg.Data = map[string]interface{}{}
-
-	payload, err := json.Marshal(msg)
-	if err != nil {
-		return fmt.Errorf("序列化推杆关闭消息失败: %w", err)
-	}
-
-	topic := TopicServices(gatewaySN)
-	return s.client.Publish(topic, payload)
-}
 
 // ChargeOpen 开始充电
 func (s *RemoteCtrlService) ChargeOpen(gatewaySN string) error {
@@ -175,48 +149,48 @@ func (s *RemoteCtrlService) DroneClose(gatewaySN string) error {
 	return s.client.Publish(topic, payload)
 }
 
-// SetSupplementLight 设置补光灯
-func (s *RemoteCtrlService) SetSupplementLight(gatewaySN string, enable bool) error {
-	state := 0
-	if enable {
-		state = 1
-	}
-
+// OpenSupplementLight 打开补光灯
+func (s *RemoteCtrlService) OpenSupplementLight(gatewaySN string) error {
 	msg := NewBaseMessage("supplement_light_open")
-	if !enable {
-		msg.Method = "supplement_light_close"
-	}
-	msg.Data = map[string]interface{}{
-		"state": state,
-	}
+	msg.Data = map[string]interface{}{}
 
 	payload, err := json.Marshal(msg)
 	if err != nil {
-		return fmt.Errorf("序列化补光灯控制消息失败: %w", err)
+		return fmt.Errorf("序列化打开补光灯消息失败: %w", err)
 	}
 
 	topic := TopicServices(gatewaySN)
 	return s.client.Publish(topic, payload)
 }
 
-// SetBatteryStoreMode 设置电池运行模式
-// mode: 1=计划模式(电量保持55%-60%), 2=待命模式(电量保持90%-95%)
-func (s *RemoteCtrlService) SetBatteryStoreMode(gatewaySN string, mode int) error {
-	return s.client.Device.SetProperty(gatewaySN, PropertySetData{
-		"battery_store_mode": mode,
-	})
-}
+// CloseSupplementLight 关闭补光灯
+func (s *RemoteCtrlService) CloseSupplementLight(gatewaySN string) error {
+	msg := NewBaseMessage("supplement_light_close")
+	msg.Data = map[string]interface{}{}
 
-// SetAlarmState 设置机场声光报警状态
-func (s *RemoteCtrlService) SetAlarmState(gatewaySN string, enable bool) error {
-	state := 0
-	if enable {
-		state = 1
+	payload, err := json.Marshal(msg)
+	if err != nil {
+		return fmt.Errorf("序列化关闭补光灯消息失败: %w", err)
 	}
 
-	return s.client.Device.SetProperty(gatewaySN, PropertySetData{
-		"alarm_state": state,
-	})
+	topic := TopicServices(gatewaySN)
+	return s.client.Publish(topic, payload)
+}
+
+// SetBatteryStoreMode 设置电池运行模式（已废弃，请使用SwitchBatteryStoreMode）
+// Deprecated: 使用 SwitchBatteryStoreMode 代替
+func (s *RemoteCtrlService) SetBatteryStoreMode(gatewaySN string, mode int) error {
+	return s.SwitchBatteryStoreMode(gatewaySN, mode)
+}
+
+// SetAlarmState 设置机场声光报警状态（已废弃，请使用SwitchAlarmState）
+// Deprecated: 使用 SwitchAlarmState 代替
+func (s *RemoteCtrlService) SetAlarmState(gatewaySN string, enable bool) error {
+	action := 0
+	if enable {
+		action = 1
+	}
+	return s.SwitchAlarmState(gatewaySN, action)
 }
 
 // DeviceReboot 机场重启
