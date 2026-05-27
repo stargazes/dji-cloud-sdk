@@ -140,12 +140,14 @@ func main() {
 	log.Println("\n5. 媒体管理")
 	log.Println("----------------------------------------")
 
-	client.Media.SubscribeMediaUploadProgress(gatewaySN, func(progress *dji.MediaUploadProgress) {
-		log.Printf("  上传进度: %s - %d%%", progress.FileName, progress.Progress)
-	})
-
-	log.Println("  获取媒体文件列表...")
-	client.Media.GetMediaFileList(gatewaySN)
+	log.Println("  上报媒体文件上传优先级...")
+	client.Media.ReportHighestPriorityUpload(gatewaySN, taskReq.FlightID)
+	
+	log.Println("  设置上传优先级...")
+	client.Media.SetUploadPrioritize(gatewaySN, taskReq.FlightID)
+	
+	log.Println("  获取存储配置...")
+	client.Media.GetStorageConfig(gatewaySN)
 	time.Sleep(2 * time.Second)
 
 	// 6. AirSense
@@ -196,23 +198,22 @@ func main() {
 	log.Println("\n9. 远程解禁")
 	log.Println("----------------------------------------")
 
-	unlockReq := &dji.UnlockRequest{
-		FlightID: taskReq.FlightID,
-		UnlockAreas: []dji.UnlockArea{
-			{
-				AreaID:    "area-001",
-				Latitude:  39.9042,
-				Longitude: 116.4074,
-				Radius:    500,
-				Height:    120,
-				BeginTime: time.Now().UnixMilli(),
-				EndTime:   time.Now().Add(2 * time.Hour).UnixMilli(),
-			},
+	licenseID := "license-" + dji.GenerateUUID()
+	licenses := []dji.UnlockLicense{
+		{
+			LicenseID:   licenseID,
+			LicenseData: "base64_encoded_license_data",
 		},
 	}
 
-	log.Println("  申请解禁...")
-	client.FlySafe.RequestUnlock(gatewaySN, unlockReq)
+	log.Println("  更新解禁证书...")
+	client.FlySafe.UpdateUnlockLicense(gatewaySN, licenses)
+	
+	log.Println("  启用解禁证书...")
+	client.FlySafe.SwitchUnlockLicense(gatewaySN, licenseID, true)
+	
+	log.Println("  获取解禁证书列表...")
+	client.FlySafe.GetUnlockLicenseList(gatewaySN)
 	time.Sleep(2 * time.Second)
 
 	// 10. 清理

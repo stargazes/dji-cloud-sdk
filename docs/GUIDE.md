@@ -580,76 +580,161 @@ client.PSDK.SubscribePSDKStatus(gatewaySN, func(status *dji.PSDKStatus) {
 
 ### 媒体管理
 
-#### 媒体文件上传
+DJI Dock 3的媒体管理主要包括：获取上传凭证、上传优先级管理、上传结果上报。
+
+#### 完整的媒体上传流程
 
 ```go
-// 1. 请求上传凭证
-uploadReq := &dji.MediaUploadRequest{
-    Files: []dji.MediaUploadFile{
-        {
-            FileName:    "photo_001.jpg",
-            Fingerprint: "md5-hash-of-file",
-            ObjectKey:   "media/2024/01/photo_001.jpg",
-        },
-    },
-}
-
-client.Media.RequestMediaUpload(gatewaySN, uploadReq)
-
-// 2. 订阅上传进度
-client.Media.SubscribeMediaUploadProgress(gatewaySN, func(progress *dji.MediaUploadProgress) {
-    log.Printf("文件: %s", progress.FileName)
-    log.Printf("进度: %d%%", progress.Progress)
-    log.Printf("状态: %s", progress.Status)
+func uploadMediaFiles(client *dji.Client, gatewaySN string, flightID string) {
+    // 步骤1: 订阅凭证响应
+    client.Media.SubscribeStorageConfig(gatewaySN, func(resp *dji.StorageConfigResponse) {
+        if resp.Result != 0 {
+            log.Printf("获取凭证失败，错误码: %d", resp.Result)
+            return
+        }
+        
+        log.Printf("收到上传凭证:")
+        log.Printf("  Provider: %s", resp.Output.Provider) // ali/aws/minio
+        log.Printf("  Bucket: %s", resp.Output.Bucket)
+        log.Printf("  Region: %s", resp.Output.Region)
+        log.Printf("  Endpoint: %s", resp.Output.Endpoint)
+        log.Printf("  ObjectKeyPrefix: %s", resp.Output.ObjectKeyPrefix)
+        
+        // 使用凭证上传到云存储
+        err := uploadToOSS(resp.Output, localFilePath)
+        
+        // 步骤4: 上报上传结果
+        fileInfo := &dji.FileInfo{
+            ObjectKey: resp.Output.ObjectKeyPrefix + "/photo_001.jpg",
+            Path:      "media/2024/01",
+            Name:      "photo_001.jpg",
+            Ext: dji.FileExt{
+                FlightID:        flightID,
+                DroneModelKey:   "0-67-0",
+                PayloadModelKey: "52-0-0",
+                IsOriginal:      true,
+            },
+            Metadata: dji.FileMetadata{
+                GimbalYawDegree:  -91.40,
+                AbsoluteAltitude: 56.311,
+                RelativeAltitude: 41.124,
+                CreateTime:       "2024-01-10 16:04:20",
+                ShootPosition: dji.ShootPosition{
+                    Lat: 22.907809968,
+                    Lng: 113.703482143,
+                },
+            },
+        }
+        
+        if err != nil {
+            log.Printf("上传失败: %v", err)
+        } else {
+            client.Media.ReportFileUploadCallback(gatewaySN, fileInfo)
+        }
+    })
     
-    if progress.Status == "success" {
-        log.Printf("文件上传成功")
-    } else if progress.Status == "failed" {
-        log.Printf("文件上传失败，错误码: %d", progress.Result)
-    }
-})
-```
-
-#### 媒体快速上传
-
-```go
-// 快速上传任务产生的媒体文件
-fastUploadReq := &dji.MediaFastUploadRequest{
-    FlightID: "flight-123",
-    Files:    []string{"md5-hash-1", "md5-hash-2"},
+    // 步骤2: 请求上传凭证
+    client.Media.GetStorageConfig(gatewaySN)
+    
+    // 步骤3: 设置上传优先级（可选）
+    client.Media.ReportHighestPriorityUpload(gatewaySN, flightID)
 }
-
-client.Media.RequestMediaFastUpload(gatewaySN, fastUploadReq)
 ```
 
-#### 媒体文件下载
+#### 获取上传临时凭证
 
 ```go
-// 请求下载媒体文件
-downloadReq := &dji.MediaDownloadRequest{
-    Files: []dji.MediaDownloadFile{
-        {
-            FileName:    "photo_001.jpg",
-            Fingerprint: "md5-hash",
+// 订阅凭证响应
+client.Media.SubscribeStorageConfig(gatewaySN, func(resp *dji.StorageConfigResponse) {
+    if resp.Result != 0 {
+        log.Printf("获取凭证失败")
+        return
+    }
+    
+    // 凭证信息
+    creds := resp.Output.Credentials
+    log.Printf("AccessKeyID: %s", creds.AccessKeyID)
+    log.Printf("AccessKeySecret: %s", creds.AccessKeySecret)
+    log.Printf("SecurityToken: %s", creds.SecurityToken)
+    log.Printf("过期时间: %d秒", creds.Expire)
+    
+    // 使用凭证上传文件到云存储
+    // 支持阿里云OSS、AWS S3、MinIO
+})
+
+// 请求凭证
+client.Media.GetStorageConfig(gatewaySN)
+```
+
+#### 媒体文件上传优先级管理
+
+```go
+// 上报当前优先级最高的任务
+client.Media.ReportHighestPriorityUpload(gatewaySN, "flight-123")
+
+// 设置某个任务为最高优先级上传
+client.Media.SetUploadPrioritize(gatewaySN, "flight-123")
+```
+
+#### 上报上传结果
+
+```go
+// 上传完成后，上报上传结果
+fileInfo := &dji.FileInfo{
+    ObjectKey: "b4cfaae6-bd9d-4cd0-8472-63b608c3c581/photo_001.jpg",
+    Path:      "media/2024/01",
+    Name:      "photo_001.jpg",
+    Ext: dji.FileExt{
+        FlightID:        "flight-123",
+        DroneModelKey:   "0-67-0",      // 飞行器型号
+        PayloadModelKey: "52-0-0",      // 负载型号
+        IsOriginal:      true,          // 是否为原图
+    },
+    Metadata: dji.FileMetadata{
+        GimbalYawDegree:  -91.40,       // 云台偏航角
+        AbsoluteAltitude: 56.311,       // 拍摄绝对高度
+        RelativeAltitude: 41.124,       // 拍摄相对高度
+        CreateTime:       "2024-01-10 16:04:20",
+        ShootPosition: dji.ShootPosition{
+            Lat: 22.907809968,          // 拍摄位置纬度
+            Lng: 113.703482143,         // 拍摄位置经度
         },
     },
 }
 
-client.Media.RequestMediaDownload(gatewaySN, downloadReq)
+client.Media.ReportFileUploadCallback(gatewaySN, fileInfo)
 ```
 
-#### 媒体文件管理
+#### 使用阿里云OSS上传示例
 
 ```go
-// 获取媒体文件列表
-client.Media.GetMediaFileList(gatewaySN)
+import (
+    "github.com/aliyun/aliyun-oss-go-sdk/oss"
+)
 
-// 删除媒体文件
-deleteReq := &dji.MediaDeleteRequest{
-    Files: []string{"md5-hash-1", "md5-hash-2"},
+func uploadToAliOSS(config dji.StorageConfigOutput, localFile string) error {
+    // 创建OSSClient
+    client, err := oss.New(
+        config.Endpoint,
+        config.Credentials.AccessKeyID,
+        config.Credentials.AccessKeySecret,
+        oss.SecurityToken(config.Credentials.SecurityToken),
+    )
+    if err != nil {
+        return err
+    }
+    
+    // 获取存储桶
+    bucket, err := client.Bucket(config.Bucket)
+    if err != nil {
+        return err
+    }
+    
+    // 上传文件
+    objectKey := config.ObjectKeyPrefix + "/photo_001.jpg"
+    err = bucket.PutObjectFromFile(objectKey, localFile)
+    return err
 }
-
-client.Media.DeleteMedia(gatewaySN, deleteReq)
 ```
 
 ## 完整应用示例

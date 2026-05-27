@@ -2,7 +2,6 @@ package main
 
 import (
 	"log"
-	"time"
 
 	dji "gitee.com/stargazes/dji-cloud-sdk.git"
 )
