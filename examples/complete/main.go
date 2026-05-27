@@ -142,10 +142,10 @@ func main() {
 
 	log.Println("  上报媒体文件上传优先级...")
 	client.Media.ReportHighestPriorityUpload(gatewaySN, taskReq.FlightID)
-	
+
 	log.Println("  设置上传优先级...")
 	client.Media.SetUploadPrioritize(gatewaySN, taskReq.FlightID)
-	
+
 	log.Println("  获取存储配置...")
 	client.Media.GetStorageConfig(gatewaySN)
 	time.Sleep(2 * time.Second)
@@ -208,10 +208,10 @@ func main() {
 
 	log.Println("  更新解禁证书...")
 	client.FlySafe.UpdateUnlockLicense(gatewaySN, licenses)
-	
+
 	log.Println("  启用解禁证书...")
 	client.FlySafe.SwitchUnlockLicense(gatewaySN, licenseID, true)
-	
+
 	log.Println("  获取解禁证书列表...")
 	client.FlySafe.GetUnlockLicenseList(gatewaySN)
 	time.Sleep(2 * time.Second)

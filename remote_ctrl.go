@@ -345,10 +345,10 @@ func (s *RemoteCtrlService) SwitchBatteryMaintenance(gatewaySN string, action in
 
 // RTKCalibrationDevice RTK标定设备
 type RTKCalibrationDevice struct {
-	SN     string                  `json:"sn"`     // 设备序列号
-	Type   int                     `json:"type"`   // 标定类型 1:手动标定
-	Module string                  `json:"module"` // 模块枚举值 3:机场, 6:中继
-	Data   RTKCalibrationData      `json:"data"`   // 标定数据
+	SN     string             `json:"sn"`     // 设备序列号
+	Type   int                `json:"type"`   // 标定类型 1:手动标定
+	Module string             `json:"module"` // 模块枚举值 3:机场, 6:中继
+	Data   RTKCalibrationData `json:"data"`   // 标定数据
 }
 
 // RTKCalibrationData RTK标定数据
