@@ -2,7 +2,24 @@ package dji
 
 import "time"
 
-// BaseMessage MQTT消息基础结构
+// ==================== 事件方法名常量 ====================
+// 配合 client.OnEvent(EventMethodXXX, handler) 使用，避免硬编码字符串
+const (
+	EventMethodHMS                       = "hms"                          // HMS 健康告警
+	EventMethodFlightTaskProgress        = "flighttask_progress"          // 航线任务进度
+	EventMethodAirSenseData              = "airsense_data"                // AirSense 空域感知数据
+	EventMethodAirSenseAlert             = "airsense_alert"               // AirSense 空域感知告警
+	EventMethodDRCStatusNotify           = "drc_status_notify"            // DRC 连接状态通知
+	EventMethodObstacleAvoidanceNotify   = "obstacle_avoidance_notify"    // DRC 避障通知
+	EventMethodFlyToPointProgress        = "fly_to_point_progress"        // DRC 飞向目标点进度
+	EventMethodTakeoffToPointProgress    = "takeoff_to_point_progress"    // DRC 一键起飞进度
+	EventMethodJoystickInvalidNotify     = "joystick_invalid_notify"      // DRC 摇杆失效通知
+	EventMethodCameraPhotoTakeProgress   = "camera_photo_take_progress"   // DRC 拍照进度
+	EventMethodSpeakerTTSPlayProgress    = "speaker_tts_play_start_progress"  // PSDK TTS 播放进度
+	EventMethodSpeakerAudioPlayProgress  = "speaker_audio_play_start_progress" // PSDK 音频播放进度
+	EventMethodPSDKFloatingWindowText   = "psdk_floating_window_text"     // PSDK 浮窗文本
+	EventMethodPSDKUIResourceUploadResult = "psdk_ui_resource_upload_result" // PSDK UI 资源上传结果
+)
 type BaseMessage struct {
 	TID       string      `json:"tid"`                  // 事务UUID
 	BID       string      `json:"bid"`                  // 业务UUID
@@ -191,13 +208,6 @@ type CameraPosition int
 const (
 	CameraPositionInside  CameraPosition = 0 // 舱内
 	CameraPositionOutside CameraPosition = 1 // 舱外
-)
-
-// 回调函数类型定义
-type (
-	OSDHandler   func(*OSDMessage)
-	StateHandler func(*StateMessage)
-	EventHandler func(*EventMessage)
 )
 
 // NewBaseMessage 创建基础消息

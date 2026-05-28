@@ -4,8 +4,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"time"
-
-	mqtt "github.com/eclipse/paho.mqtt.golang"
 )
 
 // MediaService 媒体管理服务
@@ -176,24 +174,4 @@ func (s *MediaService) GetStorageConfig(gatewaySN string) error {
 	return s.client.Publish(topic, payload)
 }
 
-// SubscribeStorageConfig 订阅上传临时凭证响应
-func (s *MediaService) SubscribeStorageConfig(gatewaySN string, handler func(*StorageConfigResponse)) error {
-	topic := fmt.Sprintf("thing/product/%s/requests_reply", gatewaySN)
 
-	callback := func(client mqtt.Client, msg mqtt.Message) {
-		var response struct {
-			Method string                 `json:"method"`
-			Data   *StorageConfigResponse `json:"data"`
-		}
-		if err := json.Unmarshal(msg.Payload(), &response); err != nil {
-			fmt.Printf("解析上传凭证响应失败: %v\n", err)
-			return
-		}
-
-		if response.Method == "storage_config_get" && response.Data != nil {
-			handler(response.Data)
-		}
-	}
-
-	return s.client.Subscribe(topic, callback)
-}

@@ -3,8 +3,6 @@ package dji
 import (
 	"encoding/json"
 	"fmt"
-
-	mqtt "github.com/eclipse/paho.mqtt.golang"
 )
 
 // WaylineService 航线管理服务
@@ -345,31 +343,6 @@ func (s *WaylineService) InFlightWaylineCancel(gatewaySN string) error {
 
 	topic := TopicServices(gatewaySN)
 	return s.client.Publish(topic, payload)
-}
-
-// SubscribeTaskProgress 订阅任务进度
-func (s *WaylineService) SubscribeTaskProgress(gatewaySN string, handler func(*TaskProgressEvent)) error {
-	topic := TopicEvents(gatewaySN)
-
-	callback := func(client mqtt.Client, msg mqtt.Message) {
-		var event EventMessage
-		if err := json.Unmarshal(msg.Payload(), &event); err != nil {
-			fmt.Printf("解析任务进度事件失败: %v\n", err)
-			return
-		}
-
-		if event.Method == "flighttask_progress" {
-			var progress TaskProgressEvent
-			dataBytes, _ := json.Marshal(event.Data)
-			if err := json.Unmarshal(dataBytes, &progress); err != nil {
-				fmt.Printf("解析任务进度数据失败: %v\n", err)
-				return
-			}
-			handler(&progress)
-		}
-	}
-
-	return s.client.Subscribe(topic, callback)
 }
 
 // TaskProgressEvent 任务进度事件

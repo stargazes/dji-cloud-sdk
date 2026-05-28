@@ -3,8 +3,6 @@ package dji
 import (
 	"encoding/json"
 	"fmt"
-
-	mqtt "github.com/eclipse/paho.mqtt.golang"
 )
 
 // AirSenseService AirSense空域感知服务
@@ -57,56 +55,6 @@ const (
 	AlertTypeApproach  = 1 // 接近告警
 	AlertTypeCollision = 2 // 碰撞告警
 )
-
-// SubscribeAirSenseData 订阅AirSense数据
-func (s *AirSenseService) SubscribeAirSenseData(gatewaySN string, handler func(*AirSenseData)) error {
-	topic := TopicEvents(gatewaySN)
-
-	callback := func(client mqtt.Client, msg mqtt.Message) {
-		var event EventMessage
-		if err := json.Unmarshal(msg.Payload(), &event); err != nil {
-			fmt.Printf("解析AirSense数据事件失败: %v\n", err)
-			return
-		}
-
-		if event.Method == "airsense_data" {
-			var data AirSenseData
-			dataBytes, _ := json.Marshal(event.Data)
-			if err := json.Unmarshal(dataBytes, &data); err != nil {
-				fmt.Printf("解析AirSense数据失败: %v\n", err)
-				return
-			}
-			handler(&data)
-		}
-	}
-
-	return s.client.Subscribe(topic, callback)
-}
-
-// SubscribeAirSenseAlert 订阅AirSense告警
-func (s *AirSenseService) SubscribeAirSenseAlert(gatewaySN string, handler func(*AirSenseAlert)) error {
-	topic := TopicEvents(gatewaySN)
-
-	callback := func(client mqtt.Client, msg mqtt.Message) {
-		var event EventMessage
-		if err := json.Unmarshal(msg.Payload(), &event); err != nil {
-			fmt.Printf("解析AirSense告警事件失败: %v\n", err)
-			return
-		}
-
-		if event.Method == "airsense_alert" {
-			var alert AirSenseAlert
-			dataBytes, _ := json.Marshal(event.Data)
-			if err := json.Unmarshal(dataBytes, &alert); err != nil {
-				fmt.Printf("解析AirSense告警数据失败: %v\n", err)
-				return
-			}
-			handler(&alert)
-		}
-	}
-
-	return s.client.Subscribe(topic, callback)
-}
 
 // EnableAirSense 启用AirSense
 func (s *AirSenseService) EnableAirSense(gatewaySN string, enable bool) error {

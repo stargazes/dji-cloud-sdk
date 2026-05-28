@@ -3,8 +3,6 @@ package dji
 import (
 	"encoding/json"
 	"fmt"
-
-	mqtt "github.com/eclipse/paho.mqtt.golang"
 )
 
 // PSDKService PSDK负载管理服务（包含喊话器功能）
@@ -315,104 +313,4 @@ func (s *PSDKService) GetStorageConfig(gatewaySN string, module int) error {
 	return s.client.Publish(topic, payload)
 }
 
-// ==================== Event API订阅方法 ====================
 
-// SubscribeSpeakerTTSPlayProgress 订阅TTS播放进度
-func (s *PSDKService) SubscribeSpeakerTTSPlayProgress(gatewaySN string, handler func(*SpeakerTTSPlayProgress)) error {
-	topic := TopicEvents(gatewaySN)
-
-	callback := func(client mqtt.Client, msg mqtt.Message) {
-		var event EventMessage
-		if err := json.Unmarshal(msg.Payload(), &event); err != nil {
-			fmt.Printf("解析事件消息失败: %v\n", err)
-			return
-		}
-
-		if event.Method == "speaker_tts_play_start_progress" {
-			dataBytes, _ := json.Marshal(event.Data)
-			var progress SpeakerTTSPlayProgress
-			if err := json.Unmarshal(dataBytes, &progress); err != nil {
-				fmt.Printf("解析TTS播放进度失败: %v\n", err)
-				return
-			}
-			handler(&progress)
-		}
-	}
-
-	return s.client.Subscribe(topic, callback)
-}
-
-// SubscribeSpeakerAudioPlayProgress 订阅音频播放进度
-func (s *PSDKService) SubscribeSpeakerAudioPlayProgress(gatewaySN string, handler func(*SpeakerAudioPlayProgress)) error {
-	topic := TopicEvents(gatewaySN)
-
-	callback := func(client mqtt.Client, msg mqtt.Message) {
-		var event EventMessage
-		if err := json.Unmarshal(msg.Payload(), &event); err != nil {
-			fmt.Printf("解析事件消息失败: %v\n", err)
-			return
-		}
-
-		if event.Method == "speaker_audio_play_start_progress" {
-			dataBytes, _ := json.Marshal(event.Data)
-			var progress SpeakerAudioPlayProgress
-			if err := json.Unmarshal(dataBytes, &progress); err != nil {
-				fmt.Printf("解析音频播放进度失败: %v\n", err)
-				return
-			}
-			handler(&progress)
-		}
-	}
-
-	return s.client.Subscribe(topic, callback)
-}
-
-// SubscribePSDKFloatingWindowText 订阅PSDK浮窗文本
-func (s *PSDKService) SubscribePSDKFloatingWindowText(gatewaySN string, handler func(*PSDKFloatingWindowText)) error {
-	topic := TopicEvents(gatewaySN)
-
-	callback := func(client mqtt.Client, msg mqtt.Message) {
-		var event EventMessage
-		if err := json.Unmarshal(msg.Payload(), &event); err != nil {
-			fmt.Printf("解析事件消息失败: %v\n", err)
-			return
-		}
-
-		if event.Method == "psdk_floating_window_text" {
-			dataBytes, _ := json.Marshal(event.Data)
-			var text PSDKFloatingWindowText
-			if err := json.Unmarshal(dataBytes, &text); err != nil {
-				fmt.Printf("解析浮窗文本失败: %v\n", err)
-				return
-			}
-			handler(&text)
-		}
-	}
-
-	return s.client.Subscribe(topic, callback)
-}
-
-// SubscribePSDKUIResourceUploadResult 订阅PSDK UI资源包上传结果
-func (s *PSDKService) SubscribePSDKUIResourceUploadResult(gatewaySN string, handler func(*PSDKUIResourceUploadResult)) error {
-	topic := TopicEvents(gatewaySN)
-
-	callback := func(client mqtt.Client, msg mqtt.Message) {
-		var event EventMessage
-		if err := json.Unmarshal(msg.Payload(), &event); err != nil {
-			fmt.Printf("解析事件消息失败: %v\n", err)
-			return
-		}
-
-		if event.Method == "psdk_ui_resource_upload_result" {
-			dataBytes, _ := json.Marshal(event.Data)
-			var result PSDKUIResourceUploadResult
-			if err := json.Unmarshal(dataBytes, &result); err != nil {
-				fmt.Printf("解析UI资源上传结果失败: %v\n", err)
-				return
-			}
-			handler(&result)
-		}
-	}
-
-	return s.client.Subscribe(topic, callback)
-}

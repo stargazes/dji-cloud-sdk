@@ -4,8 +4,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"time"
-
-	mqtt "github.com/eclipse/paho.mqtt.golang"
 )
 
 // DeviceService 设备管理服务
@@ -16,38 +14,6 @@ type DeviceService struct {
 // NewDeviceService 创建设备管理服务
 func NewDeviceService(client *Client) *DeviceService {
 	return &DeviceService{client: client}
-}
-
-// SubscribeOSD 订阅设备OSD数据（定频上报，0.5Hz）
-func (s *DeviceService) SubscribeOSD(deviceSN string, handler OSDHandler) error {
-	topic := TopicOSD(deviceSN)
-
-	callback := func(client mqtt.Client, msg mqtt.Message) {
-		var osdMsg OSDMessage
-		if err := json.Unmarshal(msg.Payload(), &osdMsg); err != nil {
-			fmt.Printf("解析OSD消息失败: %v\n", err)
-			return
-		}
-		handler(&osdMsg)
-	}
-
-	return s.client.Subscribe(topic, callback)
-}
-
-// SubscribeState 订阅设备State数据（状态变化时上报）
-func (s *DeviceService) SubscribeState(deviceSN string, handler StateHandler) error {
-	topic := TopicState(deviceSN)
-
-	callback := func(client mqtt.Client, msg mqtt.Message) {
-		var stateMsg StateMessage
-		if err := json.Unmarshal(msg.Payload(), &stateMsg); err != nil {
-			fmt.Printf("解析State消息失败: %v\n", err)
-			return
-		}
-		handler(&stateMsg)
-	}
-
-	return s.client.Subscribe(topic, callback)
 }
 
 // SetProperty 设置设备属性
@@ -81,22 +47,6 @@ func (s *DeviceService) UpdateTopology(gatewaySN string, topoData *UpdateTopoDat
 
 	topic := TopicStatus(gatewaySN)
 	return s.client.Publish(topic, payload)
-}
-
-// SubscribePropertySetReply 订阅属性设置回复
-func (s *DeviceService) SubscribePropertySetReply(gatewaySN string, handler func(*PropertySetReply)) error {
-	topic := TopicPropertySetReply(gatewaySN)
-
-	callback := func(client mqtt.Client, msg mqtt.Message) {
-		var reply PropertySetReply
-		if err := json.Unmarshal(msg.Payload(), &reply); err != nil {
-			fmt.Printf("解析属性设置回复失败: %v\n", err)
-			return
-		}
-		handler(&reply)
-	}
-
-	return s.client.Subscribe(topic, callback)
 }
 
 // GetDeviceProperty 从OSD或State数据中获取特定属性

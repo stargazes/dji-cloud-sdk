@@ -1,12 +1,5 @@
 package dji
 
-import (
-	"encoding/json"
-	"fmt"
-
-	mqtt "github.com/eclipse/paho.mqtt.golang"
-)
-
 // HMSService HMS健康管理服务
 type HMSService struct {
 	client *Client
@@ -47,27 +40,4 @@ const (
 	HMSLevelCritical = 2 // 严重
 )
 
-// SubscribeHMS 订阅HMS消息
-func (s *HMSService) SubscribeHMS(gatewaySN string, handler func(*HMSMessage)) error {
-	topic := TopicEvents(gatewaySN)
 
-	callback := func(client mqtt.Client, msg mqtt.Message) {
-		var event EventMessage
-		if err := json.Unmarshal(msg.Payload(), &event); err != nil {
-			fmt.Printf("解析HMS事件失败: %v\n", err)
-			return
-		}
-
-		// 检查是否是HMS相关的事件
-		if event.Method == "hms" {
-			var hmsMsg HMSMessage
-			if err := json.Unmarshal(msg.Payload(), &hmsMsg); err != nil {
-				fmt.Printf("解析HMS消息失败: %v\n", err)
-				return
-			}
-			handler(&hmsMsg)
-		}
-	}
-
-	return s.client.Subscribe(topic, callback)
-}
