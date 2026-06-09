@@ -3,8 +3,6 @@ package dji
 import (
 	"encoding/json"
 	"fmt"
-
-	mqtt "github.com/eclipse/paho.mqtt.golang"
 )
 
 // RemoteControlService 远程控制服务（高级DRC功能）
@@ -942,7 +940,7 @@ func (s *RemoteControlService) SetAIFilter(gatewaySN string, filters []int) erro
 // ==================== 事件订阅方法 ====================
 
 // SubscribeDRCUp 订阅DRC上行消息（远程控制响应）
-func (s *RemoteControlService) SubscribeDRCUp(gatewaySN string, handler mqtt.MessageHandler) error {
+func (s *RemoteControlService) SubscribeDRCUp(gatewaySN string, handler MessageHandler) error {
 	topic := TopicDRCUp(gatewaySN)
 	return s.client.Subscribe(topic, handler)
 }

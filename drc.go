@@ -3,8 +3,6 @@ package dji
 import (
 	"encoding/json"
 	"fmt"
-
-	mqtt "github.com/eclipse/paho.mqtt.golang"
 )
 
 // DRCService 指令飞行服务（Drone Remote Control）
@@ -609,7 +607,7 @@ func (s *DRCService) OSDInfoPush(gatewaySN string, enable bool) error {
 
 // SubscribeDRCUp 订阅DRC上行消息（设备响应）
 // 注意：DRC上行通道是点对点Topic，不属于通配订阅范围，需手动订阅
-func (s *DRCService) SubscribeDRCUp(gatewaySN string, handler mqtt.MessageHandler) error {
+func (s *DRCService) SubscribeDRCUp(gatewaySN string, handler MessageHandler) error {
 	topic := TopicDRCUp(gatewaySN)
 	return s.client.Subscribe(topic, handler)
 }

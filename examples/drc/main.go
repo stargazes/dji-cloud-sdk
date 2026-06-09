@@ -13,20 +13,21 @@ import (
 )
 
 func main() {
-	config := &dji.ClientConfig{
+	mqtt, err := dji.NewPahoMQTTClient(&dji.MQTTConfig{
 		Broker:   "tcp://localhost:1883",
 		ClientID: "dji-drc-example",
 		Username: "admin",
 		Password: "password",
-		Timeout:  30 * time.Second,
+	})
+	if err != nil {
+		log.Fatalf("创建MQTT客户端失败: %v", err)
 	}
 
-	client, err := dji.NewClient(config)
+	client, err := dji.NewClient(mqtt, nil)
 	if err != nil {
 		log.Fatalf("创建客户端失败: %v", err)
 	}
 
-	// 注册回调（Connect会自动通配订阅）
 	client.OnEvent(dji.EventMethodDRCStatusNotify, func(gatewaySN string, data []byte) {
 		var notify dji.DRCStatusNotify
 		json.Unmarshal(data, &notify)
@@ -67,11 +68,7 @@ func main() {
 	gatewaySN := "your-gateway-sn"
 
 	fmt.Println("\n开始演示DRC功能...")
-
 	client.DRC.FlightAuthorityGrab(gatewaySN)
-	time.Sleep(2 * time.Second)
-
-	client.DRC.PayloadAuthorityGrab(gatewaySN)
 	time.Sleep(2 * time.Second)
 
 	client.DRC.DRCModeEnter(gatewaySN, dji.DRCModeA)
@@ -79,43 +76,9 @@ func main() {
 
 	client.DRC.TakeoffToPoint(gatewaySN, &dji.TakeoffToPointRequest{
 		TargetLatitude: 22.5431, TargetLongitude: 113.9520,
-		TargetHeight: 50, SecurityHeight: 20, MaxSpeed: 5, RthAltitude: 100,
-	})
-	time.Sleep(5 * time.Second)
-
-	client.DRC.FlyToPoint(gatewaySN, &dji.FlyToPointRequest{
-		TargetLatitude: 22.5435, TargetLongitude: 113.9525,
-		TargetHeight: 60, MaxSpeed: 8,
+		TargetHeight: 50, SecurityHeight: 20, MaxSpeed: 5,
 	})
 	time.Sleep(3 * time.Second)
-
-	client.DRC.StickControl(gatewaySN, &dji.StickControlRequest{X: 0.5, Y: 0.3, H: 0.2})
-	time.Sleep(2 * time.Second)
-
-	client.DRC.CameraModeSet(gatewaySN, dji.CameraTypeWide, dji.CameraModePhoto)
-	time.Sleep(2 * time.Second)
-	client.DRC.CameraPhotoTake(gatewaySN, dji.CameraTypeWide)
-	time.Sleep(3 * time.Second)
-	client.DRC.CameraModeSet(gatewaySN, dji.CameraTypeWide, dji.CameraModeVideo)
-	time.Sleep(2 * time.Second)
-	client.DRC.CameraRecordingStart(gatewaySN, dji.CameraTypeWide)
-	time.Sleep(5 * time.Second)
-	client.DRC.CameraRecordingStop(gatewaySN, dji.CameraTypeWide)
-	time.Sleep(2 * time.Second)
-
-	client.DRC.GimbalReset(gatewaySN, "0-0", 0)
-	time.Sleep(2 * time.Second)
-
-	client.DRC.GimbalRotate(gatewaySN, &dji.GimbalRotateRequest{
-		PayloadIndex: "0-0", Pitch: -30, Yaw: 45,
-		PitchSpeed: 10, YawSpeed: 10, Duration: 2,
-	})
-	time.Sleep(3 * time.Second)
-
-	client.DRC.HSIInfoPush(gatewaySN, true)
-	client.DRC.DelayInfoPush(gatewaySN, true)
-	client.DRC.OSDInfoPush(gatewaySN, true)
-	client.DRC.HeartBeat(gatewaySN)
 
 	client.DRC.DRCModeExit(gatewaySN)
 
